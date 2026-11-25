@@ -22,11 +22,12 @@ Open-source, general-purpose skills for survey evidence interpretation, cadastra
 
 ### Plan review & regulatory research
 - [Crown Plan Agent](skills/crown-plan-agent/SKILL.md) — Alberta Crown/public-land plan review with an offline engine, revision comparison and an Octopus reconstruction handoff ([setup](skills/crown-plan-agent/engine/README.md))
-- [Canada Lands Plan Agent](skills/canada-lands-plan-agent/SKILL.md) — development preview for CLSR/IOGC and First Nation reserve plan reviews
+- [Canada Lands Plan Agent](skills/canada-lands-plan-agent/SKILL.md) — separate Canada Lands and IOGC pre-checking reviewer for CLSR/LTO, existing interests, workspaces, and remediation/reclamation routes
 - [AER OneStop Guide](skills/aer-onestop-guide/SKILL.md) — public-source regulatory research only
 
 ### Quality & review
 - [Checking Station Review](skills/checking-station-review/SKILL.md) — independent deterministic checks before release
+
 - [Code Review](skills/code-review/SKILL.md)
 - [Drafting Agent Pressure Test](skills/drafting-agent-pressure-test/SKILL.md)
 - [Interactive Artifact Review](skills/interactive-artifact-review/SKILL.md)
