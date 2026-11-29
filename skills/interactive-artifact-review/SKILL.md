@@ -1,6 +1,7 @@
 ---
 name: interactive-artifact-review
-description: Design evidence-linked, read-only review surfaces for generated vector and document artifacts.
+description: Use when designing a read-only review screen for generated drawings or documents, where each displayed item links back to its source evidence.
+version: 1.0.0
 ---
 # Interactive Artifact Review
 

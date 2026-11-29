@@ -1,6 +1,6 @@
 ---
 name: survey-evidence-plotting-labeling
-description: Plot surveyed evidence, monument labels and dimension annotations from accepted observations without changing legal boundary geometry.
+description: Use when plotting survey evidence and labelling a plan: monument symbols, section evidence stacks, bearing/distance and right-of-way labels, placed without clashes and without changing boundary geometry.
 version: 1.1.0
 ---
 # Survey Evidence Plotting & Labeling
