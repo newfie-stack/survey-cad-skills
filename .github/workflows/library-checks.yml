@@ -25,3 +25,5 @@ jobs:
           # Optional repository secret: private names (one per line) that must never appear.
           PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
         run: python .github/scripts/check_skills.py
+      - name: Skill geometry specifications
+        run: python -m unittest discover -s skills/pipeline-rw-plan-body/tests -p "test_*.py" -v
