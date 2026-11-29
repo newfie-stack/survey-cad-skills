@@ -7,3 +7,7 @@
 - Record conflicting or off-page evidence as unresolved rather than extrapolating.
 - Require source-backed start/end point identity, feature identity and edge role before creating surveyed boundary segments.
 - Never include actual private field-book examples in public skill fixtures.
+- Field-note title pages are often fillable PDFs: read the form field values (client, job number, job description) before page text, which may omit filled values.
+- Parse part descriptions such as `P1 - SURVEY A PIPELINE FROM a TO b`; the site points (`<LSD-sec> SITE`) split the route into parts.
+- Boundary pin descriptions encode side and width (`W BDY 15M RW`, `S&W BDY`); treat the majority as the boundary and report pins that disagree.
+- The same pin may appear under two point numbers (new and from an earlier survey); merge points within a few centimetres and keep the job's own number. Earlier-survey number families help group pins that belong to one existing right of way.
