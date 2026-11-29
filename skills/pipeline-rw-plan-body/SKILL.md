@@ -1,7 +1,7 @@
 ---
 name: pipeline-rw-plan-body
 description: Use when assembling the body of a pipeline right-of-way plan: new R/W from field boundary pins, every existing registered plan as background in registration order, areas by quarter, a missing-R/W check, and collision-aware labels placed in one pass.
-version: 1.0.0
+version: 1.1.0
 ---
 # Pipeline R/W Plan Body
 
@@ -30,6 +30,6 @@ Never label plans one at a time: a label placed before the next plan exists cann
 The assembled drawing plus a report: boundary pins used (in route order), side and width, area per quarter, every plan drawn and every plan skipped with the reason, each filled value with its source, label clash count, and all CHECK items.
 
 ## Tests
-[Synthetic plan-body specifications](tests/plan-body-specs.md) — numeric expectations for R/W construction, quarter areas, scale factor, label ordering, end extension and the missing-R/W check. Treat as specifications until executed.
+[Synthetic plan-body specifications](tests/plan-body-specs.md) — numeric expectations for R/W construction, quarter areas, scale factor, label ordering, end extension and the missing-R/W check. Sections 1–4, 6 and 8 run in CI through [the spec tests](tests/test_plan_body_specs.py) and a stdlib [reference implementation](tests/reference_geometry.py); sections 5, 7 and 9 remain written specifications.
 
 Use synthetic data only in this library. Professional survey judgment and current regulatory requirements take precedence.
