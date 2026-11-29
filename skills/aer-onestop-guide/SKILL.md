@@ -1,6 +1,7 @@
 ---
 name: aer-onestop-guide
-description: Research and validate public Alberta Energy Regulator OneStop submission requirements from current official sources.
+description: Use when preparing or checking an Alberta Energy Regulator OneStop submission, or asked what AER currently requires for fields, spatial formats, projections or naming. Researches and validates requirements from current official AER sources.
+version: 1.0.0
 ---
 # AER OneStop Guide
 

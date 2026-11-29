@@ -1,6 +1,6 @@
 ---
 name: quarter-completeness-encumbrance
-description: Check whether relevant registered plans, title interests and other encumbrances have been accounted for in a quarter-section survey background.
+description: Use when checking that every registered plan, title interest and encumbrance affecting a quarter section has been found and shown in a survey background.
 version: 1.0.0
 ---
 # Quarter Completeness & Encumbrance Research

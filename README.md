@@ -3,28 +3,36 @@
 Open-source, general-purpose skills for survey evidence interpretation, cadastral reasoning, registered-plan reconstruction and deterministic CAD geometry.
 
 ## Skills
-- [Registered Plan Reconstruction](skills/registered-plan-reconstruction/SKILL.md)
-- [Survey Plan Evidence Interpretation](skills/survey-plan-evidence-interpretation/SKILL.md)
-- [Survey Boundary Topology](skills/survey-boundary-topology/SKILL.md)
-- [Survey DXF & CAD Construction](skills/survey-dxf-cad-construction/SKILL.md)
-- [Alberta Cadastral Reasoning](skills/alberta-cadastral-reasoning/SKILL.md)
-- [Survey Evidence Plotting & Labeling](skills/survey-evidence-plotting-labeling/SKILL.md)
-- [Field Note Observation Extraction](skills/field-note-observation-extraction/SKILL.md)
-- [Pipeline R/W Plan Body](skills/pipeline-rw-plan-body/SKILL.md) — new R/W from field pins, every existing plan in registration order, areas by quarter, one-pass collision-aware labels, missing-R/W check
 
-- [Shapefile Validator](skills/shapefile-validator/SKILL.md)
-- [Quarter Completeness & Encumbrance Research](skills/quarter-completeness-encumbrance/SKILL.md)
-- [Counsel — General Decision Review](skills/counsel/SKILL.md) (general-purpose AI advisory skill)
+### Survey evidence & reconstruction
+- [Survey Plan Evidence Interpretation](skills/survey-plan-evidence-interpretation/SKILL.md) — read bearings, monuments, line styles and control
+- [Field Note Observation Extraction](skills/field-note-observation-extraction/SKILL.md) — field notes and point files into survey observations
+- [Alberta Cadastral Reasoning](skills/alberta-cadastral-reasoning/SKILL.md) — ATS fabric, road allowances, corners
+- [Survey Boundary Topology](skills/survey-boundary-topology/SKILL.md) — connections, sides and legal terminals
+- [Registered Plan Reconstruction](skills/registered-plan-reconstruction/SKILL.md) — deterministic COGO from printed observations
+- [Quarter Completeness & Encumbrance Research](skills/quarter-completeness-encumbrance/SKILL.md) — every plan and interest in a quarter accounted for
 
+### Drafting & CAD
+- [Pipeline R/W Plan Body](skills/pipeline-rw-plan-body/SKILL.md) — new R/W from field pins, existing plans in registration order, areas, one-pass labels, missing-R/W check
+- [Survey Evidence Plotting & Labeling](skills/survey-evidence-plotting-labeling/SKILL.md) — monument symbols and clash-free labels
+- [Survey DXF & CAD Construction](skills/survey-dxf-cad-construction/SKILL.md) — validated DXF output
+- [CAD/GIS Object Inspection](skills/cad-gis-object-inspection/SKILL.md) — inventory drawings before editing
+- [Shapefile Validator](skills/shapefile-validator/SKILL.md) — components, CRS, topology
+
+### Plan review & regulatory research
+- [Crown Plan Agent](skills/crown-plan-agent/SKILL.md) — Alberta Crown/public-land plan review with an offline engine, revision comparison and an Octopus reconstruction handoff ([setup](skills/crown-plan-agent/engine/README.md))
+- [Canada Lands Plan Agent](skills/canada-lands-plan-agent/SKILL.md) — development preview for CLSR/IOGC and First Nation reserve plan reviews
 - [AER OneStop Guide](skills/aer-onestop-guide/SKILL.md) — public-source regulatory research only
-- [Crown Plan Agent](skills/crown-plan-agent/SKILL.md)
-- [Canada Lands Plan Agent](skills/canada-lands-plan-agent/SKILL.md) — new development-preview agent for CLSR/IOGC, First Nation reserve plan reviews, temporary workspace, access, boundary interests, and remediation/reclamation routes — development preview with original-PDF revision comparisons, summary-first evidence reports, private marked-up PDF copies, targeted intake questions, dated requirement workbooks and an Octopus reconstruction handoff
-- [CAD/GIS Object Inspection](skills/cad-gis-object-inspection/SKILL.md)
-- [Skill Evaluation & Regression Testing](skills/skill-evaluation-regression/SKILL.md)
-- [Interactive Artifact Review](skills/interactive-artifact-review/SKILL.md)
+
+### Quality & review
+- [Checking Station Review](skills/checking-station-review/SKILL.md) — independent deterministic checks before release
 - [Code Review](skills/code-review/SKILL.md)
 - [Drafting Agent Pressure Test](skills/drafting-agent-pressure-test/SKILL.md)
-- [Checking Station Review](skills/checking-station-review/SKILL.md)
+- [Interactive Artifact Review](skills/interactive-artifact-review/SKILL.md)
+- [Skill Evaluation & Regression Testing](skills/skill-evaluation-regression/SKILL.md)
+- [Counsel — General Decision Review](skills/counsel/SKILL.md) (general-purpose advisory skill)
+
+Every pull request runs the [library checks](.github/workflows/library-checks.yml): skill front matter, relative links and a privacy scan (email addresses, phone numbers, real-looking coordinates, and optional private names held in the `PRIVATE_TERMS` repository secret).
 
 ## Intended use
 Most skills provide workflow guidance and synthetic regression specifications. Crown Plan Agent also includes an executable offline review engine and synthetic tests; its [setup guide](skills/crown-plan-agent/engine/README.md) explains installation. Reconstruction requires separately available, reviewed Octopus code, which is not bundled here. Verify control, bearing basis, source evidence, topology, closure, area and CAD outputs. Professional survey judgment and current regulatory requirements take precedence; the development preview does not establish production or regulatory acceptance.

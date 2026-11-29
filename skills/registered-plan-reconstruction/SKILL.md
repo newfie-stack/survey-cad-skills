@@ -1,6 +1,6 @@
 ---
 name: registered-plan-reconstruction
-description: Reconstruct registered survey-plan geometry from printed observations and verified control using deterministic COGO.
+description: Use when rebuilding a registered survey plan (right of way, wellsite, road plan) from its printed bearings, distances and monuments with deterministic COGO, or assembling several registered plans in one drawing.
 version: 1.2.0
 ---
 # Registered Plan Reconstruction
