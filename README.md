@@ -10,6 +10,7 @@ Open-source, general-purpose skills for survey evidence interpretation, cadastra
 - [Alberta Cadastral Reasoning](skills/alberta-cadastral-reasoning/SKILL.md)
 - [Survey Evidence Plotting & Labeling](skills/survey-evidence-plotting-labeling/SKILL.md)
 - [Field Note Observation Extraction](skills/field-note-observation-extraction/SKILL.md)
+- [Pipeline R/W Plan Body](skills/pipeline-rw-plan-body/SKILL.md) — new R/W from field pins, every existing plan in registration order, areas by quarter, one-pass collision-aware labels, missing-R/W check
 
 - [Shapefile Validator](skills/shapefile-validator/SKILL.md)
 - [Quarter Completeness & Encumbrance Research](skills/quarter-completeness-encumbrance/SKILL.md)

@@ -7,3 +7,7 @@
 - A dynamic block must preserve insertion point, attributes, rotation and scale after save/reopen.
 - Verify no duplicate evidence, misplaced label, or unsupported legal-location description.
 - For boundary-only exports, omit annotation and evidence when not requested, while retaining them in the audit record.
+- Label after all linework exists. A label placed before a neighbouring plan is drawn cannot avoid it.
+- Set multi-line stack order from geometry, not a template: distance nearest the course in bearing/distance stacks; the operator line farthest from the right of way in R/W labels. Text rotation that flips for readability must flip the order too.
+- Keep text a fixed clear gap from its line or symbol; report labels that cannot avoid other text instead of hiding the conflict.
+- On a finished plan, label section/quarter/road monuments as survey-plan stacks justified toward the symbol; keep other evidence descriptions on a hidden layer for the audit record.
