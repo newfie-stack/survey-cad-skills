@@ -1,6 +1,6 @@
 ---
 name: survey-boundary-topology
-description: Resolve survey boundary connections, feature membership, sides and legal terminal relationships.
+description: Use when deciding how survey boundary lines connect: which feature a line belongs to, which side a pin is on, and where a legal boundary terminates.
 version: 1.0.0
 ---
 # Survey Intent & Boundary Topology

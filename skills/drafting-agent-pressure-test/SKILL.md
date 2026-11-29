@@ -1,6 +1,7 @@
 ---
 name: drafting-agent-pressure-test
-description: Stress-test CAD and survey agents with synthetic evidence, coordinate and topology failure cases.
+description: Use when stress-testing a CAD or survey automation agent with synthetic evidence, coordinate and topology failure cases before trusting its output.
+version: 1.0.0
 ---
 # Drafting Agent Pressure Test
 

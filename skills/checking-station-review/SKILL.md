@@ -1,6 +1,7 @@
 ---
 name: checking-station-review
-description: Independently verify CAD, GIS and automation deliverables with deterministic checks before interpretive review.
+description: Use when a CAD, GIS or automation deliverable needs an independent check before release: run deterministic checks (integrity, schema, layers, CRS, geometry, closure, areas, readback) first, then interpret, and return PASS, FAIL, REVIEW_REQUIRED or BLOCKED.
+version: 1.0.0
 ---
 # Checking Station Review
 

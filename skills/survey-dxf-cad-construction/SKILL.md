@@ -1,6 +1,6 @@
 ---
 name: survey-dxf-cad-construction
-description: Convert accepted survey geometry into validated CAD/DXF files while preserving source evidence.
+description: Use when writing accepted survey geometry to DXF or CAD: deterministic COGO, layer separation, new-survey presentation, merge without loss, and reopen-and-verify quality gates.
 version: 1.1.0
 ---
 # Survey DXF & CAD Construction

@@ -1,6 +1,6 @@
 ---
 name: shapefile-validator
-description: Validate shapefile components, attributes, CRS, topology and consistency with survey sources.
+description: Use when checking a shapefile before submission or use: required components, attributes, CRS, topology and consistency with the survey source.
 version: 1.0.0
 ---
 # Shapefile Validator

@@ -1,6 +1,7 @@
 ---
 name: cad-gis-object-inspection
-description: Inspect and classify CAD and GIS vector entities without changing source geometry or inventing semantic identities.
+description: Use when asked what is in a DXF, DWG, shapefile or GeoJSON before editing it: inventory and classify entities, layers, attributes, CRS and extents without changing source geometry or inventing identities.
+version: 1.0.0
 ---
 # CAD/GIS Object Inspection
 
