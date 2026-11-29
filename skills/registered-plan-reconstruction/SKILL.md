@@ -1,7 +1,7 @@
 ---
 name: registered-plan-reconstruction
 description: Reconstruct registered survey-plan geometry from printed observations and verified control using deterministic COGO.
-version: 1.1.0
+version: 1.2.0
 ---
 # Registered Plan Reconstruction
 ## Workflow
@@ -63,3 +63,6 @@ Before computing any accepted COGO, follow [observation transcription and course
 
 ## Enlarged detail graph gate
 Before propagating COGO through an enlarged detail, read [detail graph endpoint validation](references/detail-graph-endpoint-validation.md). A course attached to an existing registered R/W must originate at its source-shown monument, not the nearest point on the new subject or an adjacent continuation. Validate graph adjacency before accepting geometry.
+
+## Assembling several plans in one drawing
+When existing plans form the background of a new plan, build them in registration order and hold each on evidence established by earlier plans or found in the field, as described in [chronological build](../pipeline-rw-plan-body/references/chronological-build.md). Derive an older plan's bearing rotation from a line a newer grid plan restates. A similarity fit between two held ends is acceptable for background display only and must be reported with its scale as REVIEW_REQUIRED.
