@@ -1,6 +1,6 @@
 ---
 name: field-note-observation-extraction
-description: Convert field-note sketches and point records into role-aware surveyed observations and provisional feature topology.
+description: Use when turning field notes, point files or field sketches into survey observations: point roles, found/placed status, boundary pins, feature topology, job facts from fillable field-note forms.
 version: 1.1.0
 ---
 # Field Note Observation Extraction

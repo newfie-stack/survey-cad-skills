@@ -1,6 +1,6 @@
 ---
 name: survey-plan-evidence-interpretation
-description: Interpret survey-plan bearings, monuments, line styles, annotations and control evidence.
+description: Use when reading a survey plan's bearings, monuments, line styles, annotations, legend and control evidence before any reconstruction or drafting.
 version: 1.0.0
 ---
 # Survey Plan Evidence Interpretation

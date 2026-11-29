@@ -1,6 +1,6 @@
 ---
 name: alberta-cadastral-reasoning
-description: Apply general Alberta cadastral reasoning to ATS fabric, road allowances, registered plans and monument evidence.
+description: Use when working with the Alberta Township System, road allowances, section and quarter corners, registered plans or monument evidence, such as aligning survey to ATS fabric or deciding which corner or allowance a pin belongs to.
 version: 1.0.0
 ---
 # Alberta Surveying & Cadastral Reasoning

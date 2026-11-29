@@ -1,6 +1,7 @@
 ---
 name: skill-evaluation-regression
-description: Evaluate whether an AI skill teaches reproducible, bounded behavior using synthetic fixtures and independent regression tests.
+description: Use when testing whether an AI skill produces reproducible, bounded behaviour, using synthetic fixtures and independent regression tests.
+version: 1.0.0
 ---
 # Skill Evaluation & Regression Testing
 

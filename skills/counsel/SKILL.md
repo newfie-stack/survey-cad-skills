@@ -1,6 +1,6 @@
 ---
 name: counsel
-description: Evaluate consequential decisions through five distinct advisory perspectives, evidence review and a synthesized recommendation.
+description: Use when weighing a consequential decision (build versus buy, scope, risk, timing) and an independent, multi-perspective review with a synthesized recommendation would help.
 version: 1.0.0
 ---
 # Counsel

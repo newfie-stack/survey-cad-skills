@@ -1,6 +1,7 @@
 ---
 name: code-review
-description: Review software changes for correctness, security, regression risk and evidence-backed release readiness.
+description: Use when reviewing a code change, pull request or patch for correctness, security, regression risk and release readiness, backed by evidence rather than claimed test counts.
+version: 1.0.0
 ---
 # Code Review
 

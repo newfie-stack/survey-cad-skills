@@ -1,6 +1,6 @@
 ---
 name: pipeline-rw-plan-body
-description: Assemble the body of a pipeline right-of-way plan — new R/W from field boundary pins, every existing registered plan as background, areas by quarter, and collision-aware labels placed in one pass.
+description: Use when assembling the body of a pipeline right-of-way plan: new R/W from field boundary pins, every existing registered plan as background in registration order, areas by quarter, a missing-R/W check, and collision-aware labels placed in one pass.
 version: 1.0.0
 ---
 # Pipeline R/W Plan Body
