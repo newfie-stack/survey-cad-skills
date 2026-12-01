@@ -61,5 +61,23 @@ class RegistrationOrder(unittest.TestCase):  # spec 8
                          ["2825 RS", "9023138", "9120463", "0821283", "2021060", "2420746"])
 
 
+class RoadAllowanceEnds(unittest.TestCase):  # spec 10
+    def test_boundary_stops_at_allowance_and_distance_ties_to_posted_line(self):
+        west_line = ((0, 0), (0, 1600))
+        east_line = ((1600, 0), (1600, 1600))
+        posted_west = ((-20.12, 0), (-20.12, 1600))
+        poly, ties = g.rw_between_lines((0, 500), 90, 15, west_line, east_line, posted_west)
+        xs = sorted(round(p[0], 6) for p in poly)
+        self.assertEqual(xs, [0.0, 0.0, 1600.0, 1600.0])
+        self.assertAlmostEqual(g.area(poly) / 1e4, 2.400, places=3)
+        self.assertAlmostEqual(ties[0], 1620.12, places=2)
+        self.assertAlmostEqual(ties[1], 1620.12, places=2)
+
+    def test_end_carried_across_the_east_allowance_is_detected(self):
+        poly, _ = g.rw_between_lines((0, 500), 90, 15, ((0, 0), (0, 1)), ((1600, 0), (1600, 1)))
+        drafted_end = (1645.0, 500.0)
+        self.assertAlmostEqual(drafted_end[0] - poly[1][0], 45.00, places=2)
+
+
 if __name__ == "__main__":
     unittest.main()

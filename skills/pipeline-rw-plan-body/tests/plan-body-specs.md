@@ -35,3 +35,10 @@ Found R/W pins P1 (on a plotted limit, 0.01 m), P2 (15.0 m from any plotted limi
 
 ## 9. One-pass labelling
 Two plans drawn, then labelled: neither plan's label box overlaps the other plan's outline or label. Labelling plan 1 before plan 2 exists is a failure of this specification.
+
+## 10. Ends at road allowances
+Section A: west line x = 0, east line x = 1600 (posted: NE corner and E.1/4). A 20.12 m north–south road allowance lies west of section A (its west limit, x = −20.12, is the posted east boundary of the section beyond) and another lies east of it (x = 1600 to 1620.12). An existing R/W runs east from the west road allowance: south limit y = 500, bearing 90°, width 15 m north.
+- Boundary: x = 0 to x = 1600 on both limits; it does not enter either road allowance.
+- Area 2.400 ha (1600 × 15).
+- West-end distance tied to the posted line: 1620.12 m on each limit.
+- A drafted end at x = 1645 (carried across the east allowance) is wrong by 45.00 m.
