@@ -18,3 +18,6 @@ Build the background in the order the ground was surveyed: original township sur
 
 ## Verification
 Report for each plan: the evidence it was held on, the closure to each found pin it should hit, and any rotation or scale applied. A plan whose ties are only to rights of way (no section evidence) and that cannot be held by shared evidence stays in local coordinates and is reported for manual alignment.
+
+## Ends of existing plans
+Reconstruct each existing R/W to the ends its plan shows, applying the same rule as a new R/W ([ends at road allowances](new-rw-from-pins.md#ends-at-road-allowances)): the boundary stops at a road allowance limit or a section line, never across an allowance, and a printed distance that reaches past the boundary is tied to the posted line on the far side of the allowance. Do not extend an end by an arbitrary length beyond the last evidence; end it where the plan's distance and the fabric put it, and check the end against the section line before drawing.

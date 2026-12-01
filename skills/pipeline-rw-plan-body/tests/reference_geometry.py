@@ -71,6 +71,28 @@ def rw_polygon(pins, width, side="right"):
     return list(pins) + opposite[::-1], opposite
 
 
+def rw_between_lines(limit_point, bearing, width, start_line, end_line, tie_line=None):
+    """R/W boundary clipped to two section/allowance lines; distance tied to the posted line.
+
+    The boundary runs from start_line to end_line on both limits (offset to the left of travel
+    by width). When tie_line is given, the distance on each limit is measured from tie_line
+    (the posted line across a road allowance) to end_line; the boundary itself does not move.
+    """
+    d = bearing_vector(bearing)
+    far = (limit_point[0] + d[0], limit_point[1] + d[1])
+    left = (-d[1] * width, d[0] * width)
+    other = (limit_point[0] + left[0], limit_point[1] + left[1])
+    other_far = (other[0] + d[0], other[1] + d[1])
+    s0, s1 = intersect(limit_point, far, *start_line), intersect(limit_point, far, *end_line)
+    n0, n1 = intersect(other, other_far, *start_line), intersect(other, other_far, *end_line)
+    polygon = [s0, s1, n1, n0]
+    ties = None
+    if tie_line is not None:
+        ties = (math.dist(intersect(limit_point, far, *tie_line), s1),
+                math.dist(intersect(other, other_far, *tie_line), n1))
+    return polygon, ties
+
+
 def readable_rotation(bearing):
     a = (90 - bearing) % 360
     if 90 < a <= 270:
