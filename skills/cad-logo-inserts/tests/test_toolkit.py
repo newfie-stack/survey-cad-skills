@@ -87,6 +87,19 @@ def test_self_intersecting_hatch_rejected():
     with pytest.raises(ValueError,match='topology'):audit(d,strict_boundaries=False)
 
 
+@pytest.mark.parametrize(('second','overlaps'), [
+    (box(2,0,6,4), True),
+    (box(0,0,4,4), True),
+    (box(4,0,8,4), False),
+])
+def test_hatch_footprint_overlap_audit(second, overlaps):
+    d=new_logo();hs,ps=add_regions(d,[(box(0,0,4,4),(10,20,30)),(second,(30,20,10))]);set_order(d,hs+ps)
+    if overlaps:
+        with pytest.raises(ValueError,match='overlapping hatch footprints'):audit(d)
+    else:
+        assert audit(d)['hatches']==2
+
+
 def test_trace_cli_plan_and_reopen(tmp_path):
     a=np.zeros((30,30),np.uint8);a[3:27,3:27]=255;a[9:21,9:21]=0;Image.fromarray(a).save(tmp_path/'mask.png')
     plan={'regions':[{'mask':'mask.png','rgb':[0,80,20],'transform':[.1,0,0,-.1,0,3],'min_area':0}]};p=tmp_path/'plan.json';p.write_text(json.dumps(plan));out=tmp_path/'result.dxf';r=run(p,out);assert r['hatches']==1 and r['outlines']==2
