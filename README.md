@@ -13,6 +13,7 @@ Open-source, general-purpose skills for survey evidence interpretation, cadastra
 - [Quarter Completeness & Encumbrance Research](skills/quarter-completeness-encumbrance/SKILL.md) — every plan and interest in a quarter accounted for
 
 ### Drafting & CAD
+- [CAD Logo Inserts](skills/cad-logo-inserts/SKILL.md) — editable CAD artwork, crisp lettering geometry, and title-block verification.
 - [Pipeline R/W Plan Body](skills/pipeline-rw-plan-body/SKILL.md) — new R/W from field pins, existing plans in registration order, areas, one-pass labels, missing-R/W check
 - [Survey Evidence Plotting & Labeling](skills/survey-evidence-plotting-labeling/SKILL.md) — monument symbols and clash-free labels
 - [Survey DXF & CAD Construction](skills/survey-dxf-cad-construction/SKILL.md) — validated DXF output
