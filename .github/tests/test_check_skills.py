@@ -54,7 +54,7 @@ class Privacy(unittest.TestCase):
 
     def test_real_coordinate_phone_and_email_flagged(self):
         self.assertTrue(self.scan("pin at 5792413.87 N, 460051.07 E"))
-        self.assertTrue(self.scan("Office: (403)580-9570"))
+        self.assertTrue(self.scan("Office: (555) 010-0199"))
         self.assertTrue(self.scan("contact someone@company.ca"))
 
     def test_synthetic_values_pass(self):
@@ -65,10 +65,41 @@ class Privacy(unittest.TestCase):
         self.assertTrue(self.scan("The user's Acmecorp reference", ["Acmecorp"]))
         self.assertEqual(self.scan("The user's in-house reference", ["Acmecorp"]), [])
 
+    def test_secret_patterns_flagged(self):
+        self.assertTrue(self.scan("-----BEGIN OPENSSH PRIVATE KEY-----"))
+        self.assertTrue(self.scan("token ghp_" + ("a" * 36)))
+
+
+class ForbiddenFiles(unittest.TestCase):
+    def test_job_file_types_flagged_and_allowlist_honoured(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "jobs").mkdir()
+            (root / "jobs" / "plan.dxf").write_text("0\n", encoding="utf-8")
+            (root / "notes.md").write_text("ok\n", encoding="utf-8")
+            problems = cs.check_forbidden_files(root, set())
+            self.assertTrue(any("plan.dxf" in p for p in problems))
+            allowed = cs.check_forbidden_files(root, {"jobs/plan.dxf"})
+            self.assertEqual(allowed, [])
+
+    def test_allowlist_file_is_read(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / ".github").mkdir()
+            (root / ".github" / "privacy-allowlist.txt").write_text(
+                "path:fixtures/example.csv\nemail:contact@office.example\n", encoding="utf-8")
+            (root / "fixtures").mkdir()
+            (root / "fixtures" / "example.csv").write_text("a,b\n", encoding="utf-8")
+            (root / "doc.md").write_text("write contact@office.example\n", encoding="utf-8")
+            paths, emails = cs.load_allowlist(root)
+            self.assertIn("fixtures/example.csv", paths)
+            self.assertEqual(cs.check_forbidden_files(root, paths), [])
+            self.assertEqual(cs.check_privacy(root, [], emails), [])
+
 
 class WholeRepository(unittest.TestCase):
     def test_repository_is_clean(self):
-        self.assertEqual(cs.check_front_matter(cs.ROOT) + cs.check_links(cs.ROOT) + cs.check_privacy(cs.ROOT, []), [])
+        self.assertEqual(cs.run_checks(cs.ROOT, []), [])
 
 
 if __name__ == "__main__":

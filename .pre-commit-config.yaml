@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: work-docs-privacy
+        name: Block work documents and private data
+        language: system
+        entry: python3 .github/scripts/check_skills.py
+        pass_filenames: false
+        always_run: true

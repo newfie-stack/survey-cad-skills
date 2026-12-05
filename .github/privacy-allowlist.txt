@@ -1,0 +1,6 @@
+# Synthetic or previously reviewed exceptions to the work-document check.
+# One entry per line:
+#   path:relative/path.from.repo.root.dxf
+#   email:name@example.com
+# Generic examples such as OPERATOR or PLAN 000 0000 do not need an entry.
+# Do not use this file to publish office standards, client files, or real job data.
