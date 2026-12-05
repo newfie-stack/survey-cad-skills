@@ -30,7 +30,7 @@ scope blockers, so no new drawing download is needed for this round.
 Use the existing Python runtime, catalogues, review pipeline and JSON fixtures;
 no new dependencies, legal rule engine, OCR, geometry reconstruction or current-
 authority promotion. Keep real drawing content, extracts and private paths out
-of committed fixtures. The user's Midwest reference remains the accepted
+of committed fixtures. The user's in-house drafting reference remains the accepted
 drafting reference; this work tests conditional routing, not its validity.
 
 ## Acceptance
