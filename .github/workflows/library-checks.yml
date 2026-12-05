@@ -20,7 +20,7 @@ jobs:
           check-latest: true
       - name: Test the checker
         run: python -m unittest discover -s .github/tests -p "test_check_skills.py" -v
-      - name: Skills, links and privacy
+      - name: Skills, links, work-document types and privacy
         env:
           # Optional repository secret: private names (one per line) that must never appear.
           PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
