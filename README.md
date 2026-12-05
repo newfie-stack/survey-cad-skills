@@ -33,13 +33,13 @@ Open-source, general-purpose skills for survey evidence interpretation, cadastra
 - [Skill Evaluation & Regression Testing](skills/skill-evaluation-regression/SKILL.md)
 - [Counsel — General Decision Review](skills/counsel/SKILL.md) (general-purpose advisory skill)
 
-Every pull request runs the [library checks](.github/workflows/library-checks.yml): skill front matter, relative links and a privacy scan (email addresses, phone numbers, real-looking coordinates, and optional private names held in the `PRIVATE_TERMS` repository secret).
+Every pull request runs the [library checks](.github/workflows/library-checks.yml): skill front matter, relative links, and a work-document privacy scan (blocked job-file types, email addresses, phone numbers, real-looking coordinates, credentials, and optional private names held in the `PRIVATE_TERMS` repository secret). The same check is available as a [pre-commit hook](.pre-commit-config.yaml).
 
 ## Intended use
 Most skills provide workflow guidance and synthetic regression specifications. Crown Plan Agent also includes an executable offline review engine and synthetic tests; its [setup guide](skills/crown-plan-agent/engine/README.md) explains installation. Reconstruction requires separately available, reviewed Octopus code, which is not bundled here. Verify control, bearing basis, source evidence, topology, closure, area and CAD outputs. Professional survey judgment and current regulatory requirements take precedence; the development preview does not establish production or regulatory acceptance.
 
 ## Privacy and contributions
-No actual survey-plan files, client information, private coordinates, employer procedures or proprietary source materials are included. Do not contribute them. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Work documents must never be made public. No actual survey-plan files, client information, private coordinates, employer procedures or proprietary source materials are included. Do not contribute them. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Installation
 This repository includes a Claude plugin manifest under `.claude-plugin/`. Consult your host's current plugin installation documentation. Individual `SKILL.md` files may also be used as standalone guidance where supported.
