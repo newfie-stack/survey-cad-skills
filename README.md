@@ -27,7 +27,6 @@ Open-source, general-purpose skills for survey evidence interpretation, cadastra
 
 ### Quality & review
 - [Checking Station Review](skills/checking-station-review/SKILL.md) — independent deterministic checks before release
-
 - [Code Review](skills/code-review/SKILL.md)
 - [Drafting Agent Pressure Test](skills/drafting-agent-pressure-test/SKILL.md)
 - [Interactive Artifact Review](skills/interactive-artifact-review/SKILL.md)
