@@ -123,7 +123,15 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
     path = Path(plan_path)
     if not path.is_file():
         raise FileNotFoundError(path)
+    if profile.plan_page < 1 or profile.ia_page < 1:
+        raise ValueError("PDF page numbers must be positive and 1-based")
+    for label, bounds in (("map", profile.map_panel), ("north", profile.north_arrow_panel),
+                          ("title", profile.title_panel), ("IA", profile.ia_panel)):
+        x0, top, x1, bottom = bounds
+        if not (0 <= x0 < x1 and 0 <= top < bottom):
+            raise ValueError(f"Invalid review bounding box: {label}")
     source_pdf = None
+    document_type_conflict = False
     try:
         if source_path is not None:
             source_pdf = pdfplumber.open(str(source_path))
@@ -179,6 +187,7 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                         if printed:
                             actual = printed.group(1).strip().lower().replace(" ", "_")
                             if actual != profile.document_type:
+                                document_type_conflict = True
                                 _add(findings, "DOCUMENT_TYPE_CONFLICT", profile.plan_page,
                                      f"Titleblock says {actual}; independently supplied profile says {profile.document_type}")
                         else:
@@ -199,7 +208,10 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                             "Recorded-plan reference not checked; independent source PDF absent")
 
             if profile.ia_table_required is True:
-                if profile.ia_page > len(pdf.pages):
+                if document_type_conflict:
+                    gap("IA_APPLICABILITY_ON_CONFLICT", profile.ia_page,
+                        "Printed document type conflicts with review profile; confirm IA rule before failure")
+                elif profile.ia_page > len(pdf.pages):
                     gap("IA_PAGE_UNAVAILABLE", profile.ia_page, "IA table panel page not supplied")
                 else:
                     page = pdf.pages[profile.ia_page - 1]
