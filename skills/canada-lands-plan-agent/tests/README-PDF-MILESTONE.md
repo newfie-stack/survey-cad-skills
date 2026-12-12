@@ -89,6 +89,21 @@ With the OCR option, an unrotated textless sheet containing a recognized pipelin
 
 Next owner is the technical reviewer for different orientations, independent sheets, alternate leaders, flanking control and ambiguous crossings. The synthetic suite includes shifted geometry, exchanged references, absent arrows and unmatched control. Keep real tests private.
 
+#### Three-arm junctions and direct labels
+
+Add the optional local search for scanned, unrotated sheets with straight paired edges. It can run without horizontal width captions. Use both flags to compare with existing arrow results.
+
+```sh
+python -m engine.drawing_features /local/path/to/plan.pdf --ocr --junctions
+```
+
+- Inspect each `network_review.views` entry separately. Three similarly spaced pairs suggest a junction. The three intersections are drawing candidates. Check `off_corner_tips_pt` for interruptions or lines extending across the join. Never snap a boundary to a computed corner. A main view and its enlargement can depict the same site.
+- A separate strip needs two heavier sides, a closing stroke and no strong continuation through its proposed end. Conflicting end candidates defer. A centred decimal needs matching local OCR readings at two scales. It remains a text candidate. Neither a width nor a displaced tie supplies a missing end distance.
+- The reader deskews local windows around sufficiently separated sides. It looks for an inline metric R/W width and a unique aligned bearing and distance. Check raw readings and their centres on the original. Nearby plan references remain unassigned. An optional `arrow_link` indexes an existing link in `scan_review.links` only when both edges match uniquely. A nearby middle corner is a proximity check only.
+- Tight spacing, poor resolution, curves, lettering across a line, split courses and crossings can defeat these screens. Check `ocr_incomplete`, page notes and unresolved evidence. The reader cannot decide that two surveys share the same bearing basis, assign rights or verify the entire route.
+
+Next owner is the technical reviewer for a different site with similar ink, split bearings, unrelated leader ties and competing numbers. Keep source evidence and actual case outputs private. The development branch remains separate from the installed runtime.
+
 #### Selected scan window
 
 The separate `engine.strip_ends.inspect_strip_ends(image)` prototype accepts a Pillow grayscale or RGB crop of the original scan. Use an unmarked window 80 to 1600 pixels per side, with the three near-parallel edges of two equal-width strips entering from the left. The first quarter must show the approach clearly. Include room beyond the junction. This helper is manual to invoke and is separate from whole-sheet OCR.

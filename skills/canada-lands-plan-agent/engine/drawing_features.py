@@ -257,7 +257,7 @@ def ring_groups(paths, activities):
     return results
 
 
-def inspect_page(page, ocr):
+def inspect_page(page, ocr, *, junctions=False):
     item = dict(page=page.number + 1, status="REVIEW_REQUIRED", notes=[], labels=[],
                 activities=[], repeat_candidates=[], boundary_pairs=[], control_symbols=[],
                 hatched_outlines=[], residence_symbols=[], ring_groups=[])
@@ -284,6 +284,14 @@ def inspect_page(page, ocr):
                     item["notes"][0] = "No native text. Check scan candidates and unmatched linework visually"
                 except (ValueError, RuntimeError, OverflowError):
                     item["notes"].append("Junction screening incomplete. Review scan visually")
+        if junctions:
+            from .scan_network import compare_arrows, inspect_network
+            try:
+                item["network_review"] = inspect_network(page)
+                compare_arrows(item["network_review"], item.get("scan_review"))
+                item["notes"][0] = "Textless sheet. Review junction candidates and missed linework."
+            except (OSError, subprocess.SubprocessError, RuntimeError, ValueError, OverflowError):
+                item["notes"].append("Three-arm search incomplete. Check linework manually")
         return item
     images = [pdf.Rect(im["bbox"]) for im in page.get_image_info()]
     item["mode"] = "mixed" if images else "vector"
@@ -313,14 +321,14 @@ def inspect_page(page, ocr):
     return item
 
 
-def inspect_drawing(path, *, ocr=False):
+def inspect_drawing(path, *, ocr=False, junctions=False):
     pages = []
     with pdf.open(Path(path)) as doc:
         if not doc.is_pdf or doc.needs_pass:
             raise ValueError("Expected a readable unencrypted PDF")
         for page in doc:
             try:
-                pages.append(inspect_page(page, ocr))
+                pages.append(inspect_page(page, ocr, junctions=junctions))
             except (RuntimeError, ValueError, OverflowError) as exc:
                 pages.append(dict(page=page.number+1, status="REVIEW_REQUIRED", mode="unreadable",
                                   notes=[type(exc).__name__ + " during feature extraction"]))
@@ -333,5 +341,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--ocr", action="store_true", help="Try local Tesseract on textless sheets")
+    parser.add_argument("--junctions", action="store_true",
+                        help="Search textless sheets for three-arm joins with local rotated OCR")
     opts = parser.parse_args()
-    print(json.dumps(inspect_drawing(opts.pdf, ocr=opts.ocr), indent=2))
+    print(json.dumps(inspect_drawing(opts.pdf, ocr=opts.ocr, junctions=opts.junctions), indent=2))
