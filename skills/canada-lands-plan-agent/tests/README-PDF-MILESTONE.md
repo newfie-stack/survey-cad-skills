@@ -57,3 +57,7 @@ python skills/canada-lands-plan-agent/tests/test_compressor_site.py --matrix
 ```
 
 Require exact agreement by sheet and error category, no clean-control findings or gaps, unchanged PDFs and continued deferral of uncertain IA applicability. Keep this synthetic score separate from the 13-case single-sheet benchmark. Next owner is the technical reviewer for independent layout and control validation before any private runtime integration.
+
+### Reserve evidence supplement
+
+Run `python -m unittest discover -s skills/canada-lands-plan-agent/tests -p test_reserve_precheck.py -v` from the repository root. The separate supplemental screen compares selected text against an independently supplied brief. A controlled application excerpt tests nine contradictions and one blank gate panel requiring visual review. The clean excerpt has 16 checks. The suite covers the distinction between application and CLSR plotting, alternative registry evidence, absent sources and incomplete schedules. Retain manual review of unscreened items in the [coverage checklist](../references/official-checklist-coverage.md#section-tied-surface-lease-on-reserve-land). Next owner is the technical reviewer for comparison to authorized survey instructions and field evidence on a different layout. No private runtime integration or release.

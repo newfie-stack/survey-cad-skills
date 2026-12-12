@@ -59,6 +59,10 @@ When the brief calls for unchanged limits, compare each draft to the independent
 
 The development [paired PDF screen](engine/paired_precheck.py) requires [verified inputs and supported rectangular layouts](tests/README-PDF-MILESTONE.md). Read its aggregate findings and unresolved items alongside the manual review. Report what actually ran. Do not assume the installed plugin executes repository code.
 
+## Reserve plans tied to section evidence
+
+Use the [section-tied reserve checklist](references/official-checklist-coverage.md#section-tied-surface-lease-on-reserve-land) when applicable. Compare section monuments and ties separately from exterior reserve evidence. Review each map, title, pipeline reference and activity against its own source. Apply the correct topo scope to each plot. Confirm current title-block amendments and project wording. The [optional reserve screen](engine/reserve_precheck.py) checks profiled text and IA arithmetic only.
+
 ## Sources and execution
 First consult the [source hierarchy](references/source-hierarchy.md), [route matrix](references/route-matrix.md), [review checklist](references/review-checklist.md), and [official checklist coverage](references/official-checklist-coverage.md). The small standard-library [offline triage helper](engine/triage.py) is optional; it **does not** analyze PDFs/DWGs or give a regulator verdict. `python -m unittest discover -s skills/canada-lands-plan-agent/tests -v` from the repository root runs synthetic tests.
 
