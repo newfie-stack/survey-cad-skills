@@ -40,6 +40,14 @@ def _words_text(page: Any, bbox: tuple[float, float, float, float]) -> str:
     return cropped.extract_text(x_tolerance=3, y_tolerance=3) or ""
 
 
+def _image_overlaps(page: Any, bbox: tuple[float, float, float, float]) -> bool:
+    """Conservatively defer absence findings if a raster may conceal content."""
+    left, top, right, bottom = bbox
+    return any(img["x0"] < right and img["x1"] > left
+               and img["top"] < bottom and img["bottom"] > top
+               for img in page.images)
+
+
 def _has_arrow(page: Any, bbox: tuple[float, float, float, float]) -> bool:
     """Recognize ONLY the explicitly selected three-line synthetic arrow style.
 
@@ -157,7 +165,10 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                         if profile.north_arrow_style == "three_segment_vector":
                             coverage["vector_north_arrow"] = True
                             if not _has_arrow(plan, profile.north_arrow_panel):
-                                if _has_arrow(plan, (45, 35, 900, 720)):
+                                if _image_overlaps(plan, profile.north_arrow_panel):
+                                    gap("NORTH_ARROW_RASTER_UNVERIFIED", profile.plan_page,
+                                        "Raster content overlaps arrow panel; absence cannot be established from PDF vectors")
+                                elif _has_arrow(plan, (45, 35, 900, 720)):
                                     gap("NORTH_ARROW_LOCATION_UNVERIFIED", profile.plan_page,
                                         "Arrow-like vector occurs outside the reviewed north-arrow panel")
                                 else:
@@ -172,8 +183,12 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
 
                     if profile.road_allowance_label_required is True:
                         if "ROAD ALLOWANCE" not in map_text.upper():
-                            _add(findings, "ROAD_ALLOWANCE_MAP_LABEL_MISSING", profile.plan_page,
-                                 "No ROAD ALLOWANCE label in verified map region; title/legend text is not a substitute")
+                            if _image_overlaps(plan, profile.map_panel) or not map_text.strip():
+                                gap("ROAD_LABEL_RASTER_OR_UNREADABLE", profile.plan_page,
+                                    "Map label may be raster/outlined; native-text absence is not proof")
+                            else:
+                                _add(findings, "ROAD_ALLOWANCE_MAP_LABEL_MISSING", profile.plan_page,
+                                     "No ROAD ALLOWANCE label in verified map region; title/legend text is not a substitute")
                     elif profile.road_allowance_label_required is None:
                         gap("ROAD_ALLOWANCE_APPLICABILITY", profile.plan_page,
                             "Road-allowance interest/label scope not established")
@@ -222,7 +237,10 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                         part = _words_text(page, profile.ia_panel)
                         if "INCIDENTAL ACTIVITIES" not in part.upper():
                             full = " ".join((p.extract_text() or "") for p in pdf.pages).upper()
-                            if "INCIDENTAL ACTIVITIES" in full:
+                            if _image_overlaps(page, profile.ia_panel):
+                                gap("IA_TABLE_RASTER_UNVERIFIED", profile.ia_page,
+                                    "Raster overlaps IA panel; table must be visually inspected")
+                            elif "INCIDENTAL ACTIVITIES" in full:
                                 gap("IA_TABLE_LOCATION_UNVERIFIED", profile.ia_page,
                                     "An IA heading appears elsewhere; specified panel requires visual review")
                             else:
