@@ -1,4 +1,4 @@
-# Reviewed official minimal PDF runtime, checked2026-11-19.
+# Official minimal PDF runtime release metadata checked 2026-12-12.
 # No layout/ML extras; refresh against official PyPI metadata and run the full suite.
 --only-binary=:all:
 pymupdf-lite==2.2 \

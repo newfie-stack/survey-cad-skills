@@ -30,9 +30,10 @@ when refreshing this policy; a listed minimum is not a promise that no later
 security release is needed.
 
 The default [runtime lock](../requirements.txt) pins official
-**`pymupdf-lite==2.1`**, permits binary wheels only and records all eleven wheel
-SHA-256 hashes from the reviewed
-[official PyPI release metadata](https://pypi.org/pypi/pymupdf-lite/2.1/json).
+**`pymupdf-lite==2.2`**, permits binary wheels only and records all eleven wheel
+hashes and the source archive hash from the
+[official PyPI release metadata](https://pypi.org/pypi/pymupdf-lite/2.2/json),
+checked December 12, 2026. All hashes are SHA-256.
 That release declares no `Requires-Dist` dependencies. Its smaller dependency
 surface does not remove the native MuPDF library or clear native advisories.
 See the [publisher's Lite description](https://github.com/pymupdf/PyMuPDF/blob/main/README-lite.md).
