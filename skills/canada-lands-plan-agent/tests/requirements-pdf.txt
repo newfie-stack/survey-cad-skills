@@ -2,3 +2,6 @@
 pdfplumber==0.11.9
 reportlab==4.4.9
 Pillow==13.0.0
+
+# Local drawing-recognition research and synthetic geometry tests.
+PyMuPDF==1.26.6
