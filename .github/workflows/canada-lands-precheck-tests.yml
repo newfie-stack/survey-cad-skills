@@ -21,5 +21,7 @@ jobs:
           persist-credentials: false
       - name: Compile isolated triage helper
         run: python -m compileall -q skills/canada-lands-plan-agent/engine
-      - name: Run synthetic routing and safety contract tests
+      - name: Install PDF test-only dependencies
+        run: python -m pip install --disable-pip-version-check --no-cache-dir -r skills/canada-lands-plan-agent/tests/requirements-pdf.txt
+      - name: Run synthetic routing, PDF review, and safety contract tests
         run: python -m unittest discover -s skills/canada-lands-plan-agent/tests -v

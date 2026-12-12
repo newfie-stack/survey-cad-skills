@@ -1,0 +1,4 @@
+# Test-only dependencies, not a private plugin runtime requirement.
+pdfplumber==0.11.9
+reportlab==4.4.9
+Pillow==12.3.0
