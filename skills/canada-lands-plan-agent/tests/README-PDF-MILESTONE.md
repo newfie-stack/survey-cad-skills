@@ -77,3 +77,9 @@ The optional flag invokes local Tesseract with English data for sheets lacking n
 - The local reader leaves the formal review status unresolved. It cannot establish completeness, survey compliance or the need for an IA table.
 
 Next owner is the technical reviewer. Validate shared edges, competing leaders, scanned symbols and route continuity against independent examples before extending coverage. Check dependency licensing and runtime isolation before distribution. No installed runtime changes.
+
+#### Selected scan window
+
+The separate `engine.strip_ends.inspect_strip_ends(image)` prototype accepts a Pillow grayscale or RGB crop of the original scan. Use an unmarked window 80 to 1600 pixels per side, with the three near-parallel edges of two equal-width strips entering from the left. The first quarter must show the approach clearly. Include room beyond the junction. This helper is manual to invoke and is separate from whole-sheet OCR.
+
+The test looks for continuous strokes past crossings and two drawn ends meeting at one vertex. It permits different end angles. It defers competing approaches, absent end strokes and visible continuation. Check for false matches from other linework and nearby symbols. Returned corners are image pixels from the top left. Labels, record identity, survey status, bearings and distances require separate evidence. Neither a visually common corner nor a line ending establishes legal termination. Keep the output private and check new layouts before expanding coverage.
