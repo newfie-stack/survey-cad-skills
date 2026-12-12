@@ -4,4 +4,4 @@ reportlab==4.4.9
 Pillow==13.0.0
 
 # Local drawing-recognition research and synthetic geometry tests.
-PyMuPDF==1.26.6
+PyMuPDF==1.26.7
