@@ -1,4 +1,5 @@
-"""Compare the unmodified precheck with a separate fixture-only PDF measurement."""
+"""Compare the paired precheck with a separate fixture-only PDF measurement."""
+from itertools import combinations
 import json
 import re
 import sys
@@ -11,7 +12,8 @@ import pdfplumber
 from compressor_site import ERRORS, generate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from engine.pdf_precheck import ReviewProfile, inspect_plan
+from engine.pdf_precheck import ReviewProfile
+from engine.paired_precheck import PairRules, Plot, Sheet, inspect_pair
 from engine.triage import triage
 sys.path.pop(0)
 
@@ -59,9 +61,12 @@ def measure(folder):
             "within_ha": str(overlap), "outside_ha": str(area-overlap)}
 
 
-def review(folder):
-    result = {}
-    for role, doc in [("Lease", "application_survey_plan"), ("Workspace", "workspace_exhibit")]:
+def inputs(folder):
+    # Registration and styles from the plot setup, independent of the answer key.
+    plot = Plot("Local", (100, 180), 3, (0, 121/255, 110/255), (137/255, 73/255, 120/255),
+                other_rgb=((25/255, 50/255, 75/255), (166/255, 91/255, 0)))
+
+    def sheet(name, doc):
         profile = ReviewProfile(map_panel=(35, 140, 585, 520),
                                 north_arrow_panel=(530, 145, 580, 235),
                                 title_panel=(605, 85, 965, 240),
@@ -70,7 +75,18 @@ def review(folder):
                                 north_arrow_required=True, road_allowance_label_required=False,
                                 titleblock_notes_required=True, ia_table_required=True,
                                 document_type=doc)
-        result[role] = inspect_plan(folder / (role+".pdf"), profile, folder / "Record.pdf")
+        return Sheet(folder / (name+".pdf"), profile, plot)
+
+    rules = PairRules(same_facility=True, retain_lease=True, show_pipeline=True,
+                      position_tolerance_m=0.001, area_tolerance_ha=Decimal("0.00005"),
+                      overlap_panel=(610, 385, 960, 493))
+    return (sheet("Lease", "application_survey_plan"), sheet("Workspace", "workspace_exhibit"),
+            sheet("Record", None), rules)
+
+
+def review(folder):
+    paired = inspect_pair(*inputs(folder))
+    result = {**paired["sheets"], "paired": {k: v for k, v in paired.items() if k != "sheets"}}
     text, _ = read_page(folder / "Workspace.pdf")
     values = [re.search(key + r":?\s+([0-9.]+) ha", text)[1]
               for key in ("TOTAL TWS", "Within R/W", "Outside R/W")]
@@ -82,15 +98,49 @@ def review(folder):
     return result
 
 
+# Expected results live only in the test. Two arithmetic checks can corroborate
+# one printed TWS error. Score the underlying error once.
+CATEGORIES = {
+    ("Lease", "CLSR_REFERENCE_DISAGREEMENT"): "reference",
+    ("Lease", "LEASE_LIMIT_DISAGREEMENT"): "fence",
+    ("Lease", "PIPELINE_RW_MISSING"): "row",
+    ("Lease", "PERMANENT_LEASE_AREA_DISAGREEMENT"): "lease_area",
+    ("Workspace", "DOCUMENT_TYPE_CONFLICT"): "route",
+    ("Workspace", "FACILITY_ID_DISAGREEMENT"): "identity",
+    ("Workspace", "TWS_REGISTER_MISMATCH"): "overlap",
+    ("Workspace", "IA_TOTAL_MISMATCH"): "overlap",
+}
+
+
 class CompressorTest(unittest.TestCase):
     def test_pair(self):
-        for errors in [(), *((e,) for e in ERRORS), ERRORS]:
+        self.check_cases([(), *((e,) for e in ERRORS), ERRORS])
+
+    def check_cases(self, cases):
+        for errors in cases:
             with self.subTest(errors=errors), tempfile.TemporaryDirectory() as tmp:
                 folder = Path(tmp)
                 generate(folder, errors)
                 before = {f: f.read_bytes() for f in folder.glob("*.pdf")}
                 result = review(folder)
                 self.assertEqual(before, {f: f.read_bytes() for f in folder.glob("*.pdf")})
+                paired = result["paired"]
+                observed = {(f["sheet"], f["code"]) for f in paired["findings"]}
+                self.assertEqual({CATEGORIES[key] for key in observed}, set(errors))
+                self.assertEqual(paired["formal_check_readiness"], "INSUFFICIENT_EVIDENCE")
+                self.assertEqual(paired["screening_status"],
+                                 "ISSUES_FOUND" if errors else "BOUNDED_SCREEN_CLEAR")
+                self.assertEqual([item["code"] for item in paired["unresolved"]],
+                                 ["IA_APPLICABILITY_ON_CONFLICT"] if "route" in errors else [])
+                self.assertEqual(len(paired["paired_checks"]), 8)
+                if not errors:
+                    self.assertEqual(set(paired["paired_checks"].values()), {"PASS"})
+                if "overlap" in errors:
+                    self.assertIn(("Workspace", "TWS_REGISTER_MISMATCH"), observed)
+                if "fence" in errors:
+                    shift = next(item for item in paired["findings"]
+                                 if item["code"] == "LEASE_LIMIT_DISAGREEMENT")
+                    self.assertIn("W +4, S +0, E +4, N +0", shift["evidence"])
                 measured = result["fixture_measurement"]
                 self.assertEqual(measured["differences"], sorted(errors))
                 for name, expected in zip(("lease", "tws", "within", "outside"),
@@ -113,6 +163,11 @@ class CompressorTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--matrix"]:
+        cases = [case for n in range(len(ERRORS)+1) for case in combinations(ERRORS, n)]
+        CompressorTest("test_pair").check_cases(cases)
+        print(f"Verified {len(cases)} combinations with {sum(map(len, cases))} planted errors")
+        sys.exit(0)
     target = Path(sys.argv[1])
     target.mkdir(parents=True, exist_ok=False)
     for scenario, errors in [("A", ERRORS), ("B", ()), *((e, (e,)) for e in ERRORS)]:

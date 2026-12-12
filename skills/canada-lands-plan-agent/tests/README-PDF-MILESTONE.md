@@ -39,4 +39,21 @@ Run `python skills/canada-lands-plan-agent/tests/test_compressor_site.py /tmp/co
 
 Score the PDF screen separately from triage (supplied workspace values) and the test-only rectangle and text comparison. The latter uses known page coordinates, orientation and simple shapes. It establishes whether the defects are really present and must never count as detection by the agent. The original 13-case score excludes these stress cases.
 
-At the development baseline, the combined PDF screen flags the reference and document type. The conflict defers the IA check. The arithmetic helper separately detects the excess. The shifted boundary, omitted R/W, incorrect permanent area and inconsistent site ID need manual review. Next work for the reviewer is to check paired sheets against supplied evidence without assuming a template on unknown layouts.
+### Paired milestone
+
+Call `engine.paired_precheck.inspect_pair(lease, workspace, source, rules)` with three independently profiled `Sheet` objects and `PairRules`. See `inputs()` in [the synthetic runner](test_compressor_site.py) for a worked example. Use the returned **aggregate** findings, unresolved items and paired checks. The nested single-sheet screens alone omit the cross-document evidence. The engine gets no answer key, expected coordinates, expected area or expected facility ID.
+
+- Verify the brief separately. Set each rule to true only for a confirmed obligation, false for an excluded check, or leave unknown to request review. For example, a proposed lease extension can legitimately change limits. A conflicting reference is reported separately, so confirm the independent source selection before acting on any comparison.
+- Supply verified native-text panels, the common grid identity, the PDF location of grid zero in points from the lower left, points per metre and per-sheet RGB styles. Panel boxes use the upper left. Use independent survey control for registration. Never fit the lease under review to the reference or infer tenure from the as-built fence.
+- Only one retained axis-aligned rectangular lease and one fully visible labelled rectangular pipeline R/W are supported per map. Positions are compared on all four sides. Printed permanent hectares are checked against the record rectangle independently of the draft geometry. A facility ID mismatch establishes disagreement only. The reviewer must confirm which label is correct.
+- Pipeline omission requires confirmed applicability, an identified corridor in the source and an adequately covered draft panel with neither the identified outline nor a label. Partial or ambiguous evidence needs review. Use only verified styles. Unrecognized paths, altered conventions or scans require manual review. The engine cannot validate the accuracy of supplied registration or prove legal interest status.
+- The compressor example uses 0.001 m and 0.00005 ha for synthetic comparison only. These are not survey tolerances. The optional overlap panel enables a separate arithmetic comparison of printed totals and components even when document type conflicts defer IA applicability. Two reports of the same total discrepancy count once.
+
+**Reproduce from the repository root.** The normal suite checks nine compressor scenarios, alternate layouts, evidence gaps and the original PDF suite. The optional exhaustive command runs all 128 combinations of the same seven changes locally to conserve CI time.
+
+```sh
+python -m unittest discover -s skills/canada-lands-plan-agent/tests -v
+python skills/canada-lands-plan-agent/tests/test_compressor_site.py --matrix
+```
+
+Require exact agreement by sheet and error category, no clean-control findings or gaps, unchanged PDFs and continued deferral of uncertain IA applicability. Keep this synthetic score separate from the 13-case single-sheet benchmark. Next owner is the technical reviewer for independent layout and control validation before any private runtime integration.
