@@ -32,3 +32,11 @@ Synthetic acceptance gate: 100% precision, 100% recall, zero false positives on 
 ## Remaining before professional use
 
 Independent review on diverse, authorized real-world layouts; professional adjudication; current source applicability; CAD-versus-PDF geometry verification; reliable handling of scanned/raster material; exact correction localization; and private plugin runtime/security validation. Never commit private plan files to public GitHub.
+
+## Compressor site comparison
+
+Run `python skills/canada-lands-plan-agent/tests/test_compressor_site.py /tmp/compressor-review` with a **new** output directory to save fictional PDFs and raw results. The normal unittest suite runs the same cases in temporary folders. A combines seven errors, B is clean, and seven isolated variants test interactions. The fictional Record supplies the requested document types, local grid, unchanged limits and table instructions. These are exercise assumptions only.
+
+Score the PDF screen separately from triage (supplied workspace values) and the test-only rectangle and text comparison. The latter uses known page coordinates, orientation and simple shapes. It establishes whether the defects are really present and must never count as detection by the agent. The original 13-case score excludes these stress cases.
+
+At the development baseline, the combined PDF screen flags the reference and document type. The conflict defers the IA check. The arithmetic helper separately detects the excess. The shifted boundary, omitted R/W, incorrect permanent area and inconsistent site ID need manual review. Next work for the reviewer is to check paired sheets against supplied evidence without assuming a template on unknown layouts.
