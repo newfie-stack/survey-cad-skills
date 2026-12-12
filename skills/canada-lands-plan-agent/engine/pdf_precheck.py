@@ -1,0 +1,240 @@
+"""Bounded, read-only inspection of text/vector evidence in a plan PDF.
+
+This is a prototype for source-bound review regions, NOT a general PDF/DWG
+surveyor's check. It never decides CLSR/IOGC legal applicability and does not
+write to input files. Profiles must be prepared from verified review context;
+unknown requirements remain unresolved. No OCR is performed.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+import re
+from typing import Any
+
+import pdfplumber
+
+
+@dataclass(frozen=True)
+class ReviewProfile:
+    # PDF coordinates, origin at upper left, in points. The reviewer must verify
+    # these regions against each real document; test fixtures use a fixed layout.
+    map_panel: tuple[float, float, float, float] = (45, 175, 850, 690)
+    north_arrow_panel: tuple[float, float, float, float] = (65, 55, 150, 175)
+    title_panel: tuple[float, float, float, float] = (925, 35, 1210, 725)
+    ia_panel: tuple[float, float, float, float] = (85, 395, 850, 630)
+    plan_page: int = 1
+    ia_page: int = 2
+    north_arrow_style: str | None = None  # "three_segment_vector", or unknown
+    north_arrow_required: bool | None = None
+    road_allowance_label_required: bool | None = None
+    ia_table_required: bool | None = None
+    titleblock_notes_required: bool | None = None
+    document_type: str | None = None
+
+
+def _words_text(page: Any, bbox: tuple[float, float, float, float]) -> str:
+    """Extract bounded text in visual reading order, ignoring elsewhere."""
+    cropped = page.crop(bbox, strict=False)
+    return cropped.extract_text(x_tolerance=3, y_tolerance=3) or ""
+
+
+def _has_arrow(page: Any, bbox: tuple[float, float, float, float]) -> bool:
+    """Recognize ONLY the explicitly selected three-line synthetic arrow style.
+
+    Geometric recognition looks at PDF vector strokes, not a mere 'N' text token.
+    Arbitrary CAD arrow blocks, scans, and rotated symbols are outside scope.
+    """
+    xlo, ylo, xhi, yhi = bbox
+    segments: list[tuple[tuple[float, float], tuple[float, float]]] = []
+    for line in page.lines:
+        # pdfplumber's x0/x1 and y0/y1 are bounding minima/maxima,
+        # not paired endpoints. Use actual ordered PDF vector points.
+        if len(line.get("pts", [])) != 2:
+            continue
+        p, q = (tuple(map(float, point)) for point in line["pts"])
+        if all(xlo <= x <= xhi and ylo <= y <= yhi for x, y in (p, q)):
+            segments.append((p, q))
+    for p, q in segments:
+        if abs(p[0] - q[0]) > 3 or abs(p[1] - q[1]) < 25:
+            continue
+        tip = p if p[1] < q[1] else q
+        arms = 0
+        for a, b in segments:
+            if (a, b) == (p, q):
+                continue
+            if min(_distance(a, tip), _distance(b, tip)) <= 3:
+                other = b if _distance(a, tip) <= _distance(b, tip) else a
+                if 5 < abs(other[0] - tip[0]) < 24 and 8 < other[1] - tip[1] < 35:
+                    arms += 1
+        if arms >= 2:
+            return True
+    return False
+
+
+def _distance(a: tuple[float, float], b: tuple[float, float]) -> float:
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
+
+def _add(out: list[dict[str, Any]], code: str, page: int, evidence: str,
+         severity: str = "CORRECTION", status: str = "FAIL") -> None:
+    out.append({"code": code, "page": page, "severity": severity,
+                "status": status, "evidence": evidence})
+
+
+def _extract_reference(pdf: Any) -> str | None:
+    candidates = []
+    for page in pdf.pages:
+        text = page.extract_text() or ""
+        candidates.extend(re.findall(r"SOURCE\s+SITE\s+CLSR\s+REFERENCE:\s*(\d{5,10})", text, flags=re.I))
+    return candidates[0] if len(set(candidates)) == 1 and candidates else None
+
+
+def _extract_current_clsr(text: str) -> str | None:
+    matches = re.findall(r"SITE\s+CLSR\s+REFERENCE:\s*(\d{5,10})", text, flags=re.I)
+    return matches[0] if len(set(matches)) == 1 and matches else None
+
+
+def _parse_ia(text: str) -> tuple[list[Decimal], Decimal | None]:
+    rows: list[Decimal] = []
+    total = None
+    for line in text.splitlines():
+        row = re.fullmatch(r"TWS\s+[A-Z]\s+([0-9]+(?:\.[0-9]+)?)\s+ha", line.strip(), flags=re.I)
+        if row:
+            rows.append(Decimal(row.group(1)))
+        match = re.fullmatch(r"TOTAL\s+TWS\s+([0-9]+(?:\.[0-9]+)?)\s+ha", line.strip(), flags=re.I)
+        if match:
+            total = Decimal(match.group(1))
+    return rows, total
+
+
+def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
+                 source_path: str | Path | None = None) -> dict[str, Any]:
+    """Review a PDF without changes; return located, scope-bounded findings.
+
+    A missing matched feature becomes a FAIL only where applicability and
+    recognition method have been explicitly established in the profile.
+    """
+    findings: list[dict[str, Any]] = []
+    unresolved: list[dict[str, Any]] = []
+    coverage = {"native_text": False, "vector_north_arrow": False,
+                "geometry_validation": "NOT_EXECUTED", "regulatory_validation": "NOT_EXECUTED"}
+    path = Path(plan_path)
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    source_pdf = None
+    try:
+        if source_path is not None:
+            source_pdf = pdfplumber.open(str(source_path))
+        with pdfplumber.open(str(path)) as pdf:
+            def gap(code: str, page: int, why: str) -> None:
+                unresolved.append({"code": code, "page": page, "reason": why,
+                                   "status": "REVIEW_REQUIRED"})
+
+            if not pdf.pages:
+                gap("EMPTY_PDF", 0, "No pages to review")
+            elif profile.plan_page > len(pdf.pages):
+                gap("MAIN_PAGE_UNAVAILABLE", profile.plan_page, "Main plan page not provided")
+            else:
+                plan = pdf.pages[profile.plan_page - 1]
+                title = _words_text(plan, profile.title_panel)
+                map_text = _words_text(plan, profile.map_panel)
+                coverage["native_text"] = bool((plan.extract_text() or "").strip())
+                if not coverage["native_text"]:
+                    gap("NO_NATIVE_TEXT", profile.plan_page,
+                        "Page is scanned, outlined, or lacks extractable text; visual review needed")
+                else:
+                    if profile.north_arrow_required is True:
+                        if profile.north_arrow_style == "three_segment_vector":
+                            coverage["vector_north_arrow"] = True
+                            if not _has_arrow(plan, profile.north_arrow_panel):
+                                if _has_arrow(plan, (45, 35, 900, 720)):
+                                    gap("NORTH_ARROW_LOCATION_UNVERIFIED", profile.plan_page,
+                                        "Arrow-like vector occurs outside the reviewed north-arrow panel")
+                                else:
+                                    _add(findings, "NORTH_ARROW_MISSING", profile.plan_page,
+                                         "Three-line vector arrow absent from verified north-arrow panel")
+                        else:
+                            gap("NORTH_ARROW_VISUAL_REVIEW", profile.plan_page,
+                                "Arrow style not covered by bounded vector detector")
+                    elif profile.north_arrow_required is None:
+                        gap("NORTH_ARROW_APPLICABILITY", profile.plan_page,
+                            "North-arrow requirement and relevant region not confirmed")
+
+                    if profile.road_allowance_label_required is True:
+                        if "ROAD ALLOWANCE" not in map_text.upper():
+                            _add(findings, "ROAD_ALLOWANCE_MAP_LABEL_MISSING", profile.plan_page,
+                                 "No ROAD ALLOWANCE label in verified map region; title/legend text is not a substitute")
+                    elif profile.road_allowance_label_required is None:
+                        gap("ROAD_ALLOWANCE_APPLICABILITY", profile.plan_page,
+                            "Road-allowance interest/label scope not established")
+
+                    if profile.titleblock_notes_required is True and "NOTES:" not in title.upper():
+                        _add(findings, "TITLEBLOCK_NOTES_MISSING", profile.plan_page,
+                             "NOTES heading absent from verified title-block region")
+
+                    if profile.document_type:
+                        printed = re.search(r"DOCUMENT\s+TYPE:\s*([A-Z ]+)", title, re.I)
+                        if printed:
+                            actual = printed.group(1).strip().lower().replace(" ", "_")
+                            if actual != profile.document_type:
+                                _add(findings, "DOCUMENT_TYPE_CONFLICT", profile.plan_page,
+                                     f"Titleblock says {actual}; independently supplied profile says {profile.document_type}")
+                        else:
+                            gap("DOCUMENT_TYPE_UNREADABLE", profile.plan_page,
+                                "Document type not detected in title block")
+
+                    current = _extract_current_clsr(title)
+                    if source_pdf:
+                        source = _extract_reference(source_pdf)
+                        if current and source and current != source:
+                            _add(findings, "CLSR_REFERENCE_DISAGREEMENT", profile.plan_page,
+                                 f"Printed {current} differs from supplied source-plan reference {source}")
+                        elif not current or not source:
+                            gap("CLSR_REFERENCE_UNVERIFIED", profile.plan_page,
+                                "Could not confidently read current and source reference identifiers")
+                    else:
+                        gap("NO_SOURCE_PLAN", profile.plan_page,
+                            "Recorded-plan reference not checked; independent source PDF absent")
+
+            if profile.ia_table_required is True:
+                if profile.ia_page > len(pdf.pages):
+                    gap("IA_PAGE_UNAVAILABLE", profile.ia_page, "IA table panel page not supplied")
+                else:
+                    page = pdf.pages[profile.ia_page - 1]
+                    if not (page.extract_text() or "").strip():
+                        gap("IA_PAGE_UNREADABLE", profile.ia_page,
+                            "No native text; cannot determine whether IA table exists")
+                    else:
+                        part = _words_text(page, profile.ia_panel)
+                        if "INCIDENTAL ACTIVITIES" not in part.upper():
+                            full = " ".join((p.extract_text() or "") for p in pdf.pages).upper()
+                            if "INCIDENTAL ACTIVITIES" in full:
+                                gap("IA_TABLE_LOCATION_UNVERIFIED", profile.ia_page,
+                                    "An IA heading appears elsewhere; specified panel requires visual review")
+                            else:
+                                _add(findings, "IA_TABLE_MISSING", profile.ia_page,
+                                     "IA heading absent from both verified IA panel and complete native text")
+                        else:
+                            try:
+                                items, total = _parse_ia(part)
+                            except InvalidOperation:
+                                gap("IA_NUMERIC_UNREADABLE", profile.ia_page, "IA values not parseable")
+                            else:
+                                if not items or total is None:
+                                    _add(findings, "IA_TOTAL_OR_ROWS_MISSING", profile.ia_page,
+                                         "IA heading present, but item rows or TOTAL TWS are absent")
+                                elif abs(sum(items) - total) > Decimal("0.0001"):
+                                    _add(findings, "IA_TOTAL_MISMATCH", profile.ia_page,
+                                         f"IA sum {sum(items)} ha differs from printed total {total} ha")
+            elif profile.ia_table_required is None:
+                gap("IA_APPLICABILITY", profile.ia_page, "IA requirement not established for this document type")
+    finally:
+        if source_pdf is not None:
+            source_pdf.close()
+
+    return {"findings": findings, "unresolved": unresolved, "coverage": coverage,
+            "screening_status": "ISSUES_FOUND" if findings else ("REVIEW_REQUIRED" if unresolved else "BOUNDED_SCREEN_CLEAR"),
+            "formal_check_readiness": "INSUFFICIENT_EVIDENCE",
+            "scope_warning": "Only verified panels and fixture-supported vectors/text checked; not an independent whole-plan, land-right, or regulatory certification."}
