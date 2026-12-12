@@ -8,7 +8,7 @@ unknown requirements remain unresolved. No OCR is performed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 import re
 from typing import Any
@@ -59,7 +59,7 @@ def _has_arrow(page: Any, bbox: tuple[float, float, float, float]) -> bool:
     for line in page.lines:
         # pdfplumber's x0/x1 and y0/y1 are bounding minima/maxima,
         # not paired endpoints. Use actual ordered PDF vector points.
-        if len(line.get("pts", [])) != 2:
+        if not line.get("stroke") or len(line.get("pts", [])) != 2:
             continue
         p, q = (tuple(map(float, point)) for point in line["pts"])
         if all(xlo <= x <= xhi and ylo <= y <= yhi for x, y in (p, q)):
@@ -68,15 +68,16 @@ def _has_arrow(page: Any, bbox: tuple[float, float, float, float]) -> bool:
         if abs(p[0] - q[0]) > 3 or abs(p[1] - q[1]) < 25:
             continue
         tip = p if p[1] < q[1] else q
-        arms = 0
+        arm_sides = set()
         for a, b in segments:
             if (a, b) == (p, q):
                 continue
             if min(_distance(a, tip), _distance(b, tip)) <= 3:
                 other = b if _distance(a, tip) <= _distance(b, tip) else a
                 if 5 < abs(other[0] - tip[0]) < 24 and 8 < other[1] - tip[1] < 35:
-                    arms += 1
-        if arms >= 2:
+                    # Duplicate strokes on one side cannot supply the opposite arm.
+                    arm_sides.add(other[0] > tip[0])
+        if len(arm_sides) == 2:
             return True
     return False
 
@@ -91,30 +92,46 @@ def _add(out: list[dict[str, Any]], code: str, page: int, evidence: str,
                 "status": status, "evidence": evidence})
 
 
+def _clsr_field(text: str, *, source: bool = False) -> str | None:
+    """Require a complete labelled value. Never compare numeric prefixes."""
+    label = (r"SOURCE\s+" if source else "") + r"SITE\s+CLSR\s+REFERENCE\s*:"
+    values = set()
+    for line in text.splitlines():
+        match = re.match(label, line.strip(), re.I)
+        if match:
+            value = line.strip()[match.end():].strip()
+            if not re.fullmatch(r"[0-9]{5,10}", value):
+                return None
+            values.add(value)
+    return next(iter(values)) if len(values) == 1 else None
+
+
 def _extract_reference(pdf: Any) -> str | None:
-    candidates = []
-    for page in pdf.pages:
-        text = page.extract_text() or ""
-        candidates.extend(re.findall(r"SOURCE\s+SITE\s+CLSR\s+REFERENCE:\s*(\d{5,10})", text, flags=re.I))
-    return candidates[0] if len(set(candidates)) == 1 and candidates else None
-
-
-def _extract_current_clsr(text: str) -> str | None:
-    matches = re.findall(r"SITE\s+CLSR\s+REFERENCE:\s*(\d{5,10})", text, flags=re.I)
-    return matches[0] if len(set(matches)) == 1 and matches else None
+    text = "\n".join(page.extract_text() or "" for page in pdf.pages)
+    return _clsr_field(text, source=True)
 
 
 def _parse_ia(text: str) -> tuple[list[Decimal], Decimal | None]:
-    rows: list[Decimal] = []
+    """Accept only a single supported schedule. Never sum a subset of its rows."""
+    rows: dict[str, Decimal] = {}
     total = None
-    for line in text.splitlines():
-        row = re.fullmatch(r"TWS\s+[A-Z]\s+([0-9]+(?:\.[0-9]+)?)\s+ha", line.strip(), flags=re.I)
-        if row:
-            rows.append(Decimal(row.group(1)))
-        match = re.fullmatch(r"TOTAL\s+TWS\s+([0-9]+(?:\.[0-9]+)?)\s+ha", line.strip(), flags=re.I)
-        if match:
-            total = Decimal(match.group(1))
-    return rows, total
+    lines = [line.strip().upper() for line in text.splitlines() if line.strip()]
+    if not lines or not re.fullmatch(r"(?:[0-9]+\s*/\s*)?INCIDENTAL ACTIVITIES", lines[0]):
+        raise ValueError("Verify the IA heading and layout")
+    for line in lines[1:]:
+        match = re.fullmatch(r"(?:TWS\s+([A-Z])|TOTAL\s+TWS)\s+([0-9]{1,12}(?:\.[0-9]{1,8})?)\s+HA", line)
+        if not match:
+            raise ValueError("Unsupported IA row, value or unit")
+        key, amount = match.groups()
+        if key is None:
+            if total is not None:
+                raise ValueError("Multiple TOTAL TWS entries. Verify the printed schedule")
+            total = Decimal(amount)
+        elif key in rows:
+            raise ValueError("Duplicate TWS identifier " + key)
+        else:
+            rows[key] = Decimal(amount)
+    return list(rows.values()), total
 
 
 def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
@@ -140,8 +157,9 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
             raise ValueError(f"Invalid review bounding box: {label}")
     source_pdf = None
     document_type_conflict = False
+    title_raster = False
     try:
-        if source_path is not None:
+        if source_path is not None and Path(source_path).is_file():
             source_pdf = pdfplumber.open(str(source_path))
         with pdfplumber.open(str(path)) as pdf:
             def gap(code: str, page: int, why: str) -> None:
@@ -154,6 +172,7 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                 gap("MAIN_PAGE_UNAVAILABLE", profile.plan_page, "Main plan page not provided")
             else:
                 plan = pdf.pages[profile.plan_page - 1]
+                title_raster = _image_overlaps(plan, profile.title_panel)
                 title = _words_text(plan, profile.title_panel)
                 map_text = _words_text(plan, profile.map_panel)
                 coverage["native_text"] = bool((plan.extract_text() or "").strip())
@@ -193,11 +212,14 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                         gap("ROAD_ALLOWANCE_APPLICABILITY", profile.plan_page,
                             "Road-allowance interest/label scope not established")
 
-                    if profile.titleblock_notes_required is True and "NOTES:" not in title.upper():
+                    if title_raster:
+                        gap("TITLEBLOCK_RASTER_UNVERIFIED", profile.plan_page,
+                            "Raster overlaps the title block. Check notes, document type and references visually")
+                    elif profile.titleblock_notes_required is True and "NOTES:" not in title.upper():
                         _add(findings, "TITLEBLOCK_NOTES_MISSING", profile.plan_page,
                              "NOTES heading absent from verified title-block region")
 
-                    if profile.document_type:
+                    if profile.document_type and not title_raster:
                         printed = re.search(r"DOCUMENT\s+TYPE:\s*([A-Z ]+)", title, re.I)
                         if printed:
                             actual = printed.group(1).strip().lower().replace(" ", "_")
@@ -209,7 +231,7 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                             gap("DOCUMENT_TYPE_UNREADABLE", profile.plan_page,
                                 "Document type not detected in title block")
 
-                    current = _extract_current_clsr(title)
+                    current = None if title_raster else _clsr_field(title)
                     if source_pdf:
                         source = _extract_reference(source_pdf)
                         if current and source and current != source:
@@ -228,6 +250,9 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                         "Printed document type conflicts with review profile; confirm IA rule before failure")
                 elif profile.ia_page > len(pdf.pages):
                     gap("IA_PAGE_UNAVAILABLE", profile.ia_page, "IA table panel page not supplied")
+                elif profile.document_type and title_raster:
+                    gap("IA_TITLE_UNVERIFIED", profile.ia_page,
+                        "Verify the document type in the mixed title panel before applying the IA rule")
                 else:
                     page = pdf.pages[profile.ia_page - 1]
                     if not (page.extract_text() or "").strip():
@@ -235,12 +260,12 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                             "No native text; cannot determine whether IA table exists")
                     else:
                         part = _words_text(page, profile.ia_panel)
-                        if "INCIDENTAL ACTIVITIES" not in part.upper():
+                        if _image_overlaps(page, profile.ia_panel):
+                            gap("IA_TABLE_RASTER_UNVERIFIED", profile.ia_page,
+                                "Raster overlaps the schedule. Verify all IA rows and totals visually")
+                        elif "INCIDENTAL ACTIVITIES" not in part.upper():
                             full = " ".join((p.extract_text() or "") for p in pdf.pages).upper()
-                            if _image_overlaps(page, profile.ia_panel):
-                                gap("IA_TABLE_RASTER_UNVERIFIED", profile.ia_page,
-                                    "Raster overlaps IA panel; table must be visually inspected")
-                            elif "INCIDENTAL ACTIVITIES" in full:
+                            if "INCIDENTAL ACTIVITIES" in full:
                                 gap("IA_TABLE_LOCATION_UNVERIFIED", profile.ia_page,
                                     "An IA heading appears elsewhere; specified panel requires visual review")
                             else:
@@ -249,8 +274,8 @@ def inspect_plan(plan_path: str | Path, profile: ReviewProfile,
                         else:
                             try:
                                 items, total = _parse_ia(part)
-                            except InvalidOperation:
-                                gap("IA_NUMERIC_UNREADABLE", profile.ia_page, "IA values not parseable")
+                            except ValueError as exc:
+                                gap("IA_TABLE_AMBIGUOUS", profile.ia_page, str(exc))
                             else:
                                 if not items or total is None:
                                     _add(findings, "IA_TOTAL_OR_ROWS_MISSING", profile.ia_page,
