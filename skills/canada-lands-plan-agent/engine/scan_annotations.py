@@ -7,10 +7,13 @@ import subprocess
 
 from PIL import Image, ImageOps
 
+from .scan_dimensions import plan_reference
+
 WIDTH = re.compile(r"\d+(?:\.\d+)?\s*m\s+(?:P/L\s+)?R/W", re.I)
 BEARING = re.compile(r"""(?:[0-2]?\d?\d|3[0-5]\d)°\s*[0-5]\d['′’]\s*[0-5]\d["″”]""")
 DECIMAL = re.compile(r"(?:0|[1-9]\d{0,5})\.\d{1,3}")
-REFERENCE = re.compile(r"Plan (\d{4,7}) (?:\(C\.L\.S\.R\.\)|CLSR|LTO)", re.I)
+# Nearby context can include a short or punctuated label. It never supplies an arrow ID.
+CONTEXT_REFERENCE = re.compile(r"Plan (\d{4,7}) (?:\(C\.L\.S\.R\.\)|CLSR|LTO)", re.I)
 
 
 def _read(image, mode=11):
@@ -79,7 +82,8 @@ def arm_text(gray, arm, scale):
         item = dict(text=text, ocr_min=round(confidence), centre_pt=_centre(transform, x, y, scale))
         rows.append((text, confidence, x, y-height, item))
     # A parallel reference is useful context. It cannot be assigned on orientation alone.
-    refs = [r[4] for r in rows if REFERENCE.fullmatch(r[0]) and r[1] >= 70]
+    refs = [r[4] for r in rows if r[1] >= 70 and r[0].upper().startswith("PLAN ")
+            and (plan_reference(r[0]) or CONTEXT_REFERENCE.fullmatch(r[0]))]
     return dict(inline=_match(rows, gap), nearby_references=refs)
 
 

@@ -154,3 +154,36 @@ class EvidenceTests(unittest.TestCase):
     def test_same_file_is_not_independent(self):
         self.deferred("Lease.LIMITS", source=self.lease)
         self.deferred("Workspace.FACILITY", workspace=self.lease)
+
+    def test_renaming_a_pdf_cannot_make_an_independent_draft_or_record(self):
+        for first, second in (("lease", "workspace"), ("workspace", "lease"),
+                              ("lease", "source"), ("source", "workspace")):
+            with self.subTest(first=first, second=second):
+                original = getattr(self, first)
+                path = self.folder / "renamed.pdf"
+                path.write_bytes(original.path.read_bytes())
+                result = self.review(**{second: replace(original, path=path)})
+                self.assertEqual(result["screening_status"], "REVIEW_REQUIRED")
+                self.assertIn("DUPLICATE_SHEET", {i["code"] for i in result["unresolved"]})
+                self.assertNotIn("PASS", result["paired_checks"].values())
+
+    def test_draft_independence_does_not_depend_on_facility_rule(self):
+        for rules in (replace(self.rules, same_facility=False), PairRules(False, False, False)):
+            with self.subTest(rules=rules):
+                report = self.review(workspace=self.lease, rules=rules)
+                self.assertEqual(report["screening_status"], "REVIEW_REQUIRED")
+                self.assertEqual(report["paired_checks"]["Workspace.FACILITY"], "NOT_APPLICABLE")
+                self.assertNotIn("PASS", report["paired_checks"].values())
+                self.assertIn("DUPLICATE_SHEET", {i["code"] for i in report["unresolved"]})
+
+    def test_matching_page_with_different_file_metadata(self):
+        copy = self.folder / "other.pdf"
+        copy.write_bytes(self.lease.path.read_bytes() + b"\n% different export\n")
+        self.deferred("Workspace.FACILITY", workspace=replace(self.lease, path=copy))
+
+    def test_distinct_pages_of_one_document_are_still_checked(self):
+        cover = replace(self.lease, profile=replace(self.lease.profile, plan_page=1))
+        report = self.review(workspace=cover)
+        self.assertNotIn("DUPLICATE_SHEET", {i["code"] for i in report["unresolved"]})
+        self.assertEqual(report["paired_checks"]["Lease.LIMITS"], "PASS")
+        self.assertEqual(report["paired_checks"]["Workspace.LIMITS"], "REVIEW_REQUIRED")

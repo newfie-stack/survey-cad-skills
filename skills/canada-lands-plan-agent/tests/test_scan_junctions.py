@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from engine.scan_junctions import search, _at_corner
-from engine.drawing_features import inspect_page, ocr_lines, _reference_words
+from engine.drawing_features import inspect_page, labels as read_labels, ocr_lines, _reference_words
 from engine.terminal_evidence import end_evidence
 sys.path.pop(0)
 
@@ -82,6 +82,42 @@ class ScanJunctions(unittest.TestCase):
             im, labels, _ = sheet()
             labels.extend(labels[2:2+n])
             self.assertEqual(self.joined(im, labels)[0], ["00001 CLSR", None])
+
+    def test_whole_row_reference_formats_reach_the_correct_strip(self):
+        for raw, expected in (("Plan 000011 CLSR", "000011 CLSR"),
+                              ("Plan 000 0012 LTO", "000 0012 LTO"),
+                              ("0000012 LTO", "0000012 LTO"),
+                              ("plan 000   0012 lto", "000 0012 LTO")):
+            with self.subTest(raw=raw):
+                image, cues, _ = sheet()
+                cues[1]["text"] = raw
+                rows = [(pdf.Rect(c["box_pt"]), c["text"], c["ocr_min"]) for c in cues]
+                self.assertEqual(self.joined(image, read_labels(rows))[0], [expected, "00002 CLSR"])
+
+    def test_unclear_identifiers_never_become_trailing_plan_numbers(self):
+        for raw in ("Plan 00 001 CLSR", "Plan 1 00001 CLSR", "Plan 0-0001 LTO",
+                    "Plan 00001 / 00007 CLSR", "Plan 00001 CLSR or 00009 CLSR",
+                    "Plan 0001 002 LTO", "Plan 00001 CLSR?", "FB 00001 CLSR"):
+            with self.subTest(raw=raw):
+                image, cues, _ = sheet()
+                cues[1]["text"] = raw
+                rows = [(pdf.Rect(c["box_pt"]), c["text"], c["ocr_min"]) for c in cues]
+                extracted = read_labels(rows)
+                self.assertIn(raw, [c["text"] for c in extracted if c["kind"] == "ambiguous_reference"])
+                self.assertEqual(self.joined(image, extracted)[0], [None, "00002 CLSR"])
+                # The association API can also receive caller-supplied rows.
+                self.assertEqual(self.joined(image, cues)[0], [None, "00002 CLSR"])
+                if raw == "Plan 0-0001 LTO":
+                    rows.append((rows[1][0], "Plan 00009 CLSR", 99))
+                    self.assertEqual(self.joined(image, read_labels(rows))[0], [None, "00002 CLSR"])
+
+    def test_native_block_preserves_separate_reference_lines(self):
+        rows = read_labels([(pdf.Rect(5, 8, 160, 82),
+                             "Plan 000011 CLSR\nPlan 000 0012 LTO\nPlan 0-0001 LTO", None)])
+        self.assertEqual([r["text"] for r in rows if r["kind"] == "record_text"],
+                         ["Plan 000011 CLSR", "Plan 000 0012 LTO"])
+        self.assertEqual([r["text"] for r in rows if r["kind"] == "ambiguous_reference"],
+                         ["Plan 0-0001 LTO"])
 
     def test_shaft_without_opposed_heads_is_inadequate(self):
         for kwargs in (dict(omit=True), dict(plain=True)):
@@ -169,6 +205,9 @@ class ScanJunctions(unittest.TestCase):
         digit = (pdf.Rect(63, 50, 73, 60), "7", 62)
         ambiguous = [digit, *tokens[1:]]
         self.assertEqual(_reference_words(ambiguous), ambiguous)
+        # Even a low-confidence leading digit can be part of the number.
+        insecure = [noise, *tokens[1:]]
+        self.assertEqual(_reference_words(insecure), insecure)
 
     def test_scope_limits(self):
         im, labels, _ = sheet()

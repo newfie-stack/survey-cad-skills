@@ -5,12 +5,20 @@ import re
 from statistics import median
 
 
+def plan_reference(text):
+    """Recognize one complete numeric plan row. Preserve leading zeros and grouping."""
+    # These are supported display forms, not a registry numbering standard.
+    row = " ".join(text.upper().split())
+    match = re.fullmatch(r"(?:PLAN )?([0-9]{5,10} CLSR|(?:[0-9]{5,7}|[0-9]{3} [0-9]{4}) LTO)", row)
+    return match[1] if match else None
+
+
 def callouts(labels, scale):
     """Join only vertically adjacent rows, keeping empty references as competitors."""
     def box(label):
         return [v*scale for v in label["box_pt"]]
 
-    rows = [l for l in labels if l["kind"] in ("record_text", "blank_reference")]
+    rows = [l for l in labels if l["kind"] in ("record_text", "blank_reference", "ambiguous_reference")]
     if len(rows) > 800 or sum(l["kind"] == "pipeline_label" for l in labels) > 60:
         raise ValueError("Too many callouts")
     result = []
@@ -35,7 +43,7 @@ def callouts(labels, scale):
             x, r, b = min(x, l), max(r, u), max(b, v)
             if (row["kind"] == "record_text" and (row["ocr_min"] or 0) >= 70
                     and (label["ocr_min"] or 0) >= 70):
-                record = re.sub(r"^PLAN +", "", row["text"].upper())
+                record = plan_reference(row["text"])
         result.append(dict(text=label["text"], record=record, box=(x, y, r, b), size=size))
     return result
 

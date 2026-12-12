@@ -10,8 +10,8 @@ import pymupdf as pdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from engine.drawing_features import inspect_page
-from engine.scan_annotations import _centre, _match, _window, end_text
-from engine.scan_network import compare_arrows, network
+from engine.scan_annotations import _centre, _match, _window, arm_text, end_text
+from engine.scan_network import Arm, Edge, compare_arrows, network
 sys.path.pop(0)
 
 
@@ -161,6 +161,18 @@ class Labels(unittest.TestCase):
             rows = self.rows.copy()
             rows[1] = observation, confidence, 232, -42, "angle"
             self.assertIsNone(_match(rows, 50)["distance"])
+
+    def test_nearby_plan_numbers_are_complete_and_remain_unassigned(self):
+        im = Image.new("L", (700, 400), 255)
+        arm = Arm(Edge((110, 160), (560, 160), 3), Edge((110, 210), (560, 210), 3), 50)
+        good = ["Plan 000011 CLSR", "Plan 000 0012 LTO", "Plan 0000013 LTO", "Plan 0001 (C.L.S.R.)"]
+        bad = ["Plan 00 0011 CLSR", "Plan 0-0012 LTO", "Plan 00001 / 00009 CLSR"]
+        rows = [(text, 95, (300, 42+k*30, 485, 60+k*30)) for k, text in enumerate(good+bad)]
+        rows.append(("Plan 0000014 LTO", 35, (300, 260, 485, 275)))
+        with patch("engine.scan_annotations._read", return_value=rows):
+            result = arm_text(im, arm, 1)
+        self.assertEqual([r["text"] for r in result["nearby_references"]], good)
+        self.assertIsNone(result["inline"])
 
     def test_deskew_maps_back_to_original_points(self):
         im = Image.new("L", (300, 300), 255)

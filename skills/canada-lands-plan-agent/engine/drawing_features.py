@@ -12,6 +12,7 @@ import pymupdf as pdf
 
 from .feature_geometry import (dimensions_match, drawing_index, graphic, inside,
                                neighbours, relation, repeated_views)
+from .scan_dimensions import plan_reference
 
 # Keep captions and potential table rows distinct from mapped figures.
 PATTERNS = {
@@ -19,8 +20,6 @@ PATTERNS = {
     "road_label": r"(?:\b\d+\.\d+\s*)?(?:(?:undeveloped|theoretic(?:\(al\)|al)?) )?road allowance",
     "pipeline_label": r"(?:\d+\.\d+ )?P/L\s*R/W",
     "access_label": r"\b\d+\.\d+\s*A/R\b",
-    "record_text": r"\b(?:plan +)?(?:FB\s*)?[A-Z]?\d+[A-Z]?\s+(?:CLSR|LTO)\b",
-    "blank_reference": r"\bplan +_+ +(?:CLSR|LTO)\b",
     "found_post": r"\bFd\.\s*[I1l|]\.?.{0,75}",
     "control": r"\bGCP\s*\d+\b",
     "residence": r"\bresidence\b.{0,35}",
@@ -50,6 +49,8 @@ def _reference_words(words):
     # Preserve a printed PLAN token. Never discard an ambiguous row of
     # normal-height digits or combine separate words to repair a reference.
     n = 3 if words[-3][1].upper() == "PLAN" else 2
+    if n == 2 and any(re.search(r"[0-9]", word[1]) for word in words[:-n]):
+        return words
     h = registry[0].height
     if (all(abs(w[0].y0-registry[0].y0) < .4*h for w in words[-n:])
             and all(0 <= b[0].x0-a[0].x1 < 2*h for a, b in zip(words[-n:], words[1-n:]))
@@ -92,6 +93,19 @@ def labels(blocks):
                 result.append(dict(kind="pointer", text="SEE " + clean, box_pt=list(rect | near[0]),
                                    ocr_min=None, inferred_from_two_lines=True))
                 continue
+        # Preserve whole registry rows, including ambiguous competitors. A substring
+        # match can silently turn the last group of a number into a different plan.
+        for line in text.splitlines():
+            row = " ".join(line.split())
+            if not re.search(r"\b(?:CLSR|LTO)\b", row, re.I):
+                continue
+            if plan_reference(row):
+                kind = "record_text"
+            elif re.fullmatch(r"(?:PLAN )?_+ (?:CLSR|LTO)", row, re.I):
+                kind = "blank_reference"
+            else:
+                kind = "ambiguous_reference"
+            result.append(dict(kind=kind, text=row, box_pt=list(rect), ocr_min=confidence))
         for kind, pattern in PATTERNS.items():
             for m in re.finditer(pattern, clean, re.I):
                 if kind == "detail" and clean[:m.start()].lower().endswith("see "):

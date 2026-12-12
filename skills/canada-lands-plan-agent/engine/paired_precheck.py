@@ -9,12 +9,15 @@ from __future__ import annotations
 from contextlib import ExitStack
 from dataclasses import dataclass
 from functools import cache, partial
+from hashlib import file_digest
+from itertools import combinations
 from decimal import Decimal
 from math import isfinite
 from pathlib import Path
 import re
 
 import pdfplumber
+from pdfminer.pdftypes import stream_value
 
 from .pdf_precheck import ReviewProfile, _has_arrow, _image_overlaps, _words_text, inspect_plan
 from .triage import check_workspace_areas
@@ -238,11 +241,44 @@ def _overlap(pdf, sheet, panel):
                 "Arithmetic only. Reconcile without counting the overlap twice.")
 
 
+def _duplicate_pages(sheets, pdfs):
+    """Flag copied evidence without equating similar titles, grids or lease limits."""
+    @cache
+    def digest(path):
+        with path.open("rb") as stream:
+            return file_digest(stream, "sha256").digest()
+
+    def same_page(a, b):
+        left, right = sheets[a], sheets[b]
+        i, j = left.profile.plan_page, right.profile.plan_page
+        if i == j and (left.path.samefile(right.path) or
+                       (left.path.stat().st_size == right.path.stat().st_size and
+                        digest(left.path) == digest(right.path))):
+            return True
+        try:
+            p, q = _page(pdfs[a], i), _page(pdfs[b], j)
+        except Unverified:
+            return False  # Missing pages are reported by their individual checks.
+        # Also catch a repeated native page after repackaging or a metadata edit.
+        # An XObject name alone says nothing about the referenced form/image.
+        if any("XObject" in (page.page_obj.resources or {}) for page in (p, q)):
+            return False
+        x, y = p.page_obj.contents, q.page_obj.contents
+        return (p.bbox == q.bbox and p.rotation == q.rotation and bool(x)
+                and len(x) == len(y)
+                and all(stream_value(u).get_data() == stream_value(v).get_data() for u, v in zip(x, y))
+                and p.extract_text() == q.extract_text())
+
+    return [(a, b) for a, b in combinations(sheets, 2)
+            if pdfs[a] is not None and pdfs[b] is not None and same_page(a, b)]
+
+
 def inspect_pair(lease: Sheet, workspace: Sheet, source: Sheet | None,
                  rules: PairRules) -> dict:
     """Run single-sheet screens and separately scoped cross-document comparisons."""
     findings, unresolved, checks, screens = [], [], {}, {}
     sheets = {"Lease": lease, "Workspace": workspace, "Record": source}
+    duplicates = set()
 
     def check(role, name, page, enabled, compare):
         key = f"{role}.{name}"
@@ -253,6 +289,8 @@ def inspect_pair(lease: Sheet, workspace: Sheet, source: Sheet | None,
         try:
             if enabled is not True:
                 raise Unverified("Applicability not confirmed in the brief")
+            if role in duplicates or (name == "FACILITY" and "Lease" in duplicates):
+                raise Unverified("Confirm independent sheet assignments before comparing these inputs")
             issue = compare()
         except Unverified as exc:
             checks[key] = "REVIEW_REQUIRED"
@@ -267,13 +305,12 @@ def inspect_pair(lease: Sheet, workspace: Sheet, source: Sheet | None,
         pdfs = {role: stack.enter_context(pdfplumber.open(str(sheet.path)))
                 if sheet and sheet.path.is_file() else None for role, sheet in sheets.items()}
 
-        def same_page(first, second):
-            return (pdfs[first] is not None and pdfs[second] is not None
-                    and sheets[first].profile.plan_page == sheets[second].profile.plan_page
-                    and sheets[first].path.samefile(sheets[second].path))
-
-        independent = not any(same_page("Record", role) for role in ("Lease", "Workspace"))
-        record_path = source.path if pdfs["Record"] and independent else None
+        for a, b in _duplicate_pages(sheets, pdfs):
+            duplicates.update((a, b))
+            unresolved.append(dict(sheet=b, page=sheets[b].profile.plan_page,
+                                   code="DUPLICATE_SHEET", status="REVIEW_REQUIRED",
+                                   reason=f"{a} and {b} appear to use the same page. Verify independent inputs."))
+        record_path = source.path if pdfs["Record"] and "Record" not in duplicates else None
 
         @cache
         def features(role):
@@ -282,8 +319,6 @@ def inspect_pair(lease: Sheet, workspace: Sheet, source: Sheet | None,
             return _features(pdfs[role], sheets[role])
 
         def identity():
-            if same_page("Lease", "Workspace"):
-                raise Unverified("Both draft inputs point to the same page")
             return _compare_ids(_title(pdfs["Lease"], lease), _title(pdfs["Workspace"], workspace))
 
         def geometry(role, compare):
@@ -306,10 +341,12 @@ def inspect_pair(lease: Sheet, workspace: Sheet, source: Sheet | None,
                 unresolved.append(dict(sheet=role, page=page, code="SHEET_UNAVAILABLE",
                                        status="REVIEW_REQUIRED", reason="Draft unavailable"))
                 continue
-            screen = inspect_plan(sheet.path, sheet.profile, record_path)
-            screens[role] = screen
-            for name, target in (("findings", findings), ("unresolved", unresolved)):
-                target.extend(dict(sheet=role, **item) for item in screen[name])
+            # Do not apply either draft's requirements to an unassigned duplicate.
+            if role not in duplicates:
+                screen = inspect_plan(sheet.path, sheet.profile, record_path)
+                screens[role] = screen
+                for name, target in (("findings", findings), ("unresolved", unresolved)):
+                    target.extend(dict(sheet=role, **item) for item in screen[name])
 
             check(role, "LIMITS", page, rules.retain_lease, partial(geometry, role, _compare_limits))
             check(role, "PIPELINE", page, rules.show_pipeline, partial(geometry, role, _compare_pipe))
