@@ -118,6 +118,32 @@ class ActualPDFReviewTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     PRECHECK.inspect_plan(plan, p, reference)
 
+    def test_native_titleblock_with_raster_map_and_ia_is_not_false_failure(self):
+        from PIL import Image
+        from reportlab.lib.utils import ImageReader
+        from reportlab.pdfgen import canvas
+        plan = self.tmp / "mixed_native_and_raster.pdf"
+        raster = Image.new("RGB", (300, 200), "white")
+        c = canvas.Canvas(str(plan), pagesize=(1224, 792))
+        for page in (1, 2):
+            c.setFont("Helvetica", 10)
+            c.drawString(940, 702, "DOCUMENT TYPE: APPLICATION SURVEY PLAN")
+            c.drawString(940, 661, "SITE CLSR REFERENCE: 700001")
+            c.drawString(940, 560, "NOTES:")
+            if page == 1:
+                c.drawImage(ImageReader(raster), 50, 45, 820, 695)
+            else:
+                c.drawImage(ImageReader(raster), 85, 150, 770, 590)
+            c.showPage()
+        c.save()
+        out = PRECHECK.inspect_plan(plan, self.standard)
+        self.assertEqual(out["findings"], [])
+        gaps = {g["code"] for g in out["unresolved"]}
+        self.assertIn("NORTH_ARROW_RASTER_UNVERIFIED", gaps)
+        self.assertIn("ROAD_LABEL_RASTER_OR_UNREADABLE", gaps)
+        self.assertIn("IA_TABLE_RASTER_UNVERIFIED", gaps)
+        self.assertEqual(out["formal_check_readiness"], "INSUFFICIENT_EVIDENCE")
+
     def test_missing_independent_reference_is_not_reported_as_mismatch(self):
         outcome = self.run_case(SyntheticCase("reference_absent", site_clsr="700009"), source=False)
         self.assertNotIn("CLSR_REFERENCE_DISAGREEMENT", {x["code"] for x in outcome["findings"]})
