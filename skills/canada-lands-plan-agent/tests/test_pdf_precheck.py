@@ -103,6 +103,21 @@ class ActualPDFReviewTests(unittest.TestCase):
         self.assertNotIn("NORTH_ARROW_MISSING", {x["code"] for x in outcome["findings"]})
         self.assertIn("NORTH_ARROW_LOCATION_UNVERIFIED", {x["code"] for x in outcome["unresolved"]})
 
+    def test_wrong_plan_type_does_not_create_a_false_ia_omission(self):
+        case = SyntheticCase("wrong_type_and_no_ia", document_type="SURFACE PERMIT SKETCH", ia_table=False)
+        outcome = self.run_case(case)
+        self.assertEqual({x["code"] for x in outcome["findings"]}, {"DOCUMENT_TYPE_CONFLICT"})
+        self.assertIn("IA_APPLICABILITY_ON_CONFLICT", {x["code"] for x in outcome["unresolved"]})
+
+    def test_invalid_review_profile_is_rejected(self):
+        plan, reference = generate(SyntheticCase("invalid_profile"), self.tmp)
+        for p in (PRECHECK.ReviewProfile(plan_page=0),
+                  PRECHECK.ReviewProfile(ia_page=-1),
+                  PRECHECK.ReviewProfile(map_panel=(200, 20, 30, 350))):
+            with self.subTest(profile=p):
+                with self.assertRaises(ValueError):
+                    PRECHECK.inspect_plan(plan, p, reference)
+
     def test_missing_independent_reference_is_not_reported_as_mismatch(self):
         outcome = self.run_case(SyntheticCase("reference_absent", site_clsr="700009"), source=False)
         self.assertNotIn("CLSR_REFERENCE_DISAGREEMENT", {x["code"] for x in outcome["findings"]})
