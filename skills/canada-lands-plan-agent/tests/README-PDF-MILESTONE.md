@@ -61,3 +61,19 @@ Require exact agreement by sheet and error category, no clean-control findings o
 ### Reserve evidence supplement
 
 Run `python -m unittest discover -s skills/canada-lands-plan-agent/tests -p test_reserve_precheck.py -v` from the repository root. The separate supplemental screen compares selected text against an independently supplied brief. A controlled application excerpt tests nine contradictions and one blank gate panel requiring visual review. The clean excerpt has 16 checks. The suite covers the distinction between application and CLSR plotting, alternative registry evidence, absent sources and incomplete schedules. Retain manual review of unscreened items in the [coverage checklist](../references/official-checklist-coverage.md#section-tied-surface-lease-on-reserve-land). Next owner is the technical reviewer for comparison to authorized survey instructions and field evidence on a different layout. No private runtime integration or release.
+
+### Drawing Feature Recognition
+
+The next milestone inventories drawing evidence for review. Run the synthetic suite above. For a separate, authorized local PDF, install the test requirements, change to `skills/canada-lands-plan-agent` and run the following command. Keep its output private.
+
+```sh
+python -m engine.drawing_features /local/path/to/plan.pdf --ocr
+```
+
+The optional flag invokes local Tesseract with English data for sheets lacking native text. Omit it for native PDF tests. Output coordinates use PDF points from the top left. Text boxes can cover a whole block. Read the mode and notes on every page. Scans provide label candidates only. Rotated pages, obscured geometry, unrecognised symbols and ambiguous associations need manual review.
+
+- Test small, dimensioned rectangular activities against heavier convex neighbours. Treat hatching, apparent edge contact and repeated views as drawing cues only. Retain both views. Never aggregate areas by view.
+- Check selected ticked dividers, control circles, nested rings and gabled residence symbols against the source and legend. A ring centre alone cannot identify a well. Labels and table rows are separate from geometry. A record number does not trace a corridor or establish an interest.
+- The local reader leaves the formal review status unresolved. It cannot establish completeness, survey compliance or the need for an IA table.
+
+Next owner is the technical reviewer. Validate shared edges, competing leaders, scanned symbols and route continuity against independent examples before extending coverage. Check dependency licensing and runtime isolation before distribution. No installed runtime changes.
