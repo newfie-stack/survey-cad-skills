@@ -39,6 +39,26 @@ ROW = re.compile(r"\b(log deck|(?:temporary )?work ?space|TWS|compressor site)\s
                  r"((?:\d+(?:\.\d+)?\s*ha\b(?:\s*\(?\d+\.\d+\s*Ac\.\)?)?\s*)+)", re.I)
 
 
+def _reference_words(words):
+    """Keep an intact registry suffix separate from oversized, off-baseline noise."""
+    if len(words) < 3:
+        return words
+    number, registry = words[-2:]
+    if not (re.fullmatch(r"[A-Z]?\d+[A-Z]?", number[1], re.I)
+            and registry[1].upper() in ("CLSR", "LTO")):
+        return words
+    # Preserve a printed PLAN token. Never discard an ambiguous row of
+    # normal-height digits or combine separate words to repair a reference.
+    n = 3 if words[-3][1].upper() == "PLAN" else 2
+    h = registry[0].height
+    if (all(abs(w[0].y0-registry[0].y0) < .4*h for w in words[-n:])
+            and all(0 <= b[0].x0-a[0].x1 < 2*h for a, b in zip(words[-n:], words[1-n:]))
+            and all(w[2] < 70 and w[0].height > 2*h and w[0].y1-registry[0].y1 > h
+                    for w in words[:-n])):
+        return words[-n:]
+    return words
+
+
 def ocr_lines(page):
     """Use only the rendered page on stdin. No shell, external service or temporary file."""
     scale = min(3.7, 5100 / max(page.rect.width, page.rect.height))
@@ -53,6 +73,7 @@ def ocr_lines(page):
             box = pdf.Rect(x / scale, y / scale, (x+w) / scale, (y+h) / scale)
             lines[tuple(parts[1:5])].append((box, parts[-1], float(parts[10])))
     for words in lines.values():
+        words = _reference_words(words)
         rect = pdf.Rect()
         for box, _, _ in words:
             rect |= box
@@ -251,10 +272,18 @@ def inspect_page(page, ocr):
         item["notes"].append("No native text. No automated linework interpretation")
         if ocr:
             try:
-                item["labels"] = labels(list(ocr_lines(page)))
+                rows = list(ocr_lines(page))
+                item["labels"] = labels(rows)
                 item["mode"] = "ocr"
             except (OSError, subprocess.SubprocessError, ValueError):
                 item["notes"].append("Local OCR unavailable or failed")
+            if item["mode"] == "ocr" and any(c["kind"] == "pipeline_label" for c in item["labels"]):
+                from .scan_junctions import inspect_scan
+                try:
+                    item["scan_review"] = inspect_scan(page, item["labels"], rows)
+                    item["notes"][0] = "No native text. Check scan candidates and unmatched linework visually"
+                except (ValueError, RuntimeError, OverflowError):
+                    item["notes"].append("Junction screening incomplete. Review scan visually")
         return item
     images = [pdf.Rect(im["bbox"]) for im in page.get_image_info()]
     item["mode"] = "mixed" if images else "vector"

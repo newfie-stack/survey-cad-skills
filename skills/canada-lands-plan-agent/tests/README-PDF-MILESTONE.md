@@ -70,13 +70,24 @@ The next milestone inventories drawing evidence for review. Run the synthetic su
 python -m engine.drawing_features /local/path/to/plan.pdf --ocr
 ```
 
-The optional flag invokes local Tesseract with English data for sheets lacking native text. Omit it for native PDF tests. Output coordinates use PDF points from the top left. Text boxes can cover a whole block. Read the mode and notes on every page. Scans provide label candidates only. Rotated pages, obscured geometry, unrecognised symbols and ambiguous associations need manual review.
+The optional flag invokes local Tesseract with English data for sheets lacking native text. Omit it for native PDF tests. Output coordinates use PDF points from the top left. Text boxes can cover a whole block. Read the mode and notes on every page. Textless scans can also produce the limited pipeline associations below. Rotated pages, obscured geometry, unrecognised symbols and ambiguous associations need manual review.
 
 - Test small, dimensioned rectangular activities against heavier convex neighbours. Treat hatching, apparent edge contact and repeated views as drawing cues only. Retain both views. Never aggregate areas by view.
 - Check selected ticked dividers, control circles, nested rings and gabled residence symbols against the source and legend. A ring centre alone cannot identify a well. Labels and table rows are separate from geometry. A record number does not trace a corridor or establish an interest.
 - The local reader leaves the formal review status unresolved. It cannot establish completeness, survey compliance or the need for an IA table.
 
 Next owner is the technical reviewer. Validate shared edges, competing leaders, scanned symbols and route continuity against independent examples before extending coverage. Check dependency licensing and runtime isolation before distribution. No installed runtime changes.
+
+#### Whole-sheet scan search
+
+With the OCR option, an unrotated textless sheet containing a recognized pipeline width caption automatically runs the search. No plan number, crop, expected coordinate, upstream markup or answer list is supplied. The reader samples straight strokes on two axes, checks opposed arrowheads and their shafts, and associates one caption and one registry row per pair. Expect false negatives on dashed, faint, irregular, occluded or tightly packed linework. Blank, weak and competing references stay unresolved.
+
+- Read `scan_review.links` for candidate references, arrow tips, shaft ends, caption boxes and the two measured strokes in PDF points. A width label identifies printed text only. No ground scale is inferred.
+- Each `junctions` entry needs two adjoining, similarly spaced strips with two visible end strokes meeting at a common point. The current detector follows sides toward increasing page x or y on the dominant axis. The two `end_links` index the dimension pairs for consecutive end strokes. `nearby_links` only indicates proximity. `sides_at_corner` additionally checks lateral alignment and continuous local ink at the middle vertex. Do not join or transfer interests between links.
+- Check heavier linework first. The experimental weight cue requires 1.6 times the local median side thickness at most sampled positions. If it is absent, look for aligned solid marks, post labels and a printed bearing with distance on each extension. This fallback currently supports compact marks and legible single-row course annotations. Review bearing basis, endpoints, intervening features and conflicts manually. Numerical cutoffs describe this detector only.
+- An isolated reference at the end of a noisy OCR row may use its two legible words. Confirm every reference against the scan. A scan match cannot establish a surveyed boundary. No supported evidence means the end stays unresolved, even when the drawn corner is clear.
+
+Next owner is the technical reviewer for different orientations, independent sheets, alternate leaders, flanking control and ambiguous crossings. The synthetic suite includes shifted geometry, exchanged references, absent arrows and unmatched control. Keep real tests private.
 
 #### Selected scan window
 
