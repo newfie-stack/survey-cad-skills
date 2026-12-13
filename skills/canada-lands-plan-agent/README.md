@@ -49,3 +49,9 @@ Example schema, with *fictional* information only:
 No external dependencies. Test values are synthetic bookkeeping quantities, **not a real site or a survey tolerance**. The helper only suggests a process and checks independently supplied area arithmetic; it cannot read plans, validate source currency or decide legal permissions.
 
 **Not production accepted:** additional federal/region/First Nation scopes, parser automation, live official-source change detection and independent real-world validation remain future work. Do not upload confidential jobs to GitHub.
+
+## Generated-PDF pre-check test milestone (research branch)
+
+A separate, **bounded** PDF evidence-screening prototype is at [engine/pdf_precheck.py](engine/pdf_precheck.py). The [fictional PDF acceptance suite](tests/README-PDF-MILESTONE.md) builds two-page vector plans, checks a supplied independent source-plan PDF, tests deliberate label/IA/north-arrow errors, and measures precision and recall.
+
+This is **not yet integrated into the private ChatGPT plugin**, is not a complete-plan acceptance check, and cannot substitute for a professional Canada Lands plan checker. The PDF checker requires individually verified review panels, confirmed rule applicability, and test-only dependencies; missing/ambiguous evidence stays REVIEW_REQUIRED. No real survey plans are committed.
