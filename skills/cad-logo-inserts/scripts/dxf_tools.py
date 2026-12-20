@@ -39,7 +39,7 @@ def audit(doc, *, strict_boundaries=True):
     report=doc.audit()
     if report.errors or report.fixes:
         raise ValueError('DXF audit errors or fixes')
-    m=doc.modelspace(); outlines=set(); hatches=set(); hatch_footprints=[]
+    m=doc.modelspace(); outlines=set(); hatches=set()
     for e in m:
         if e.dxf.linetype.lower()!='continuous': raise ValueError('noncontinuous geometry')
         if e.dxftype()=='LWPOLYLINE':
@@ -60,12 +60,11 @@ def audit(doc, *, strict_boundaries=True):
             if not loops or not (e.paths[0].path_type_flags&1) or any(p.path_type_flags&1 for p in list(e.paths)[1:]): raise ValueError('expected one exterior then holes')
             poly=Polygon(loops[0],loops[1:])
             if not poly.is_valid or poly.area<=0: raise ValueError('invalid hatch topology')
-            if any(poly.intersection(other).area>0 for other in hatch_footprints):
-                raise ValueError('overlapping hatch footprints')
-            hatch_footprints.append(poly)
         else: raise ValueError('unexpected entity: '+e.dxftype())
     if not outlines or not hatches: raise ValueError('empty artwork')
     if strict_boundaries and outlines!=hatches: raise ValueError('outline/hatch boundaries differ')
+    from highlight import validate_highlights
+    validate_highlights([doc.entitydb[h] for h in ordered(doc)], strict=True)
     seq=[doc.entitydb[h].dxftype() for h in ordered(doc)]
     if seq!=sorted(seq,key=lambda t:t!='HATCH'): raise ValueError('outlines must draw above hatches')
     return {'outlines':len(m.query('LWPOLYLINE')),'hatches':len(m.query('HATCH')),'audit_errors':0,'audit_fixes':0}

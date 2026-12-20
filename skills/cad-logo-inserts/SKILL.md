@@ -1,6 +1,6 @@
 ---
 name: cad-logo-inserts
-version: 0.2.1
+version: 0.2.2
 description: Use when preparing editable company-logo inserts for AutoCAD Pipeline, Well Site, or IOP title blocks. Trace supplied artwork exactly, fit each paper-space template, and verify guide-based insertion, colour, and DWG or DXF delivery.
 ---
 
@@ -11,6 +11,14 @@ description: Use when preparing editable company-logo inserts for AutoCAD Pipeli
 Use the company name, the supplied complete logo, any supplied detail views, and the matching title-block templates. The complete source governs the whole composition. Use a detail view to resolve features in its corresponding area. A source logo DXF is optional. Use working copies for tracing and test insertion. Leave the supplied artwork and templates intact.
 
 Resolve the layout, rectangle, and guide for each template independently. When a layout, rectangle, or guide is missing or ambiguous, identify the affected version and request the specific file or identification needed. Continue the work that can be verified on the other versions.
+
+## Smooth curved highlights
+
+For a soft curved reflection supported by the artwork, use overlapping editable True Color hatches above a continuous solid base. Preserve flat artwork, existing approved fills and native linear gradients. Never add shine from a style assumption. Sample the base and peak from the source. Use 144 steps by default, capped by the available RGB range. Keep the base intact under every shade. Hide only new construction polylines so internal seams do not plot.
+
+In a private job script, call `highlight.add_highlight(doc, base_handle, footprint, field, bounds, peak, sigma=0, tolerance=0)` from the scripts directory after setting the flat master's draw order. Supply the approved highlight polygon in CAD units, a finite nonnegative 2D intensity grid with a single peak and dark padding, and (left, bottom, right, top) coordinates of the corner sample centres. Rows start at the top. The peak RGB tuple maps to the maximum. Use only source-supported smoothing in sample units and simplification in drawing units. Check registration first. Use a single stack per opaque base and keep its footprint clear of holes and foreground fills. The standalone toolkit also requires disjoint ordinary fills. Preserve previously approved overlapping artwork in its original compatible workflow. Stop for review on split peaks, clipping errors or conflicting art. Preserve the generated order and metadata through export.
+
+Reopen and audit the DXF. Check the darkest through lightest transitions at high zoom and print size, then compare the source, fill proof and visible outlines. Check for stray lines, steps, lost openings and unintended coverage. For revisions keep the original separately and compare all unaffected geometry, colours and stacking order. Verify native plotting separately.
 
 ## Trace the supplied artwork exactly
 
@@ -37,7 +45,7 @@ Use the [vector toolkit guide](references/vector-toolkit.md), bundled Python scr
 
 1. Classify artwork into explicit colour masks; use subpixel marching squares to trace them. Register separate enlarged detail masks to the master artwork. Keep colours and openings evidence-based; never guess missing features.
 2. Classify each boundary as intentional straight, mathematically smooth, or detailed/irregular. Smooth only explicit smooth spans with arc-length-resampled cubic smoothing splines, exact endpoint/corner locking and bounded geometric deviation; replace straight spans by their original endpoint segment. Do not apply global smoothing to foliage, lettering or approved detail. Use drawing-unit tolerances derived from the image resolution, output scale and local feature widths, not a fixed client-specific setting.
-3. Tessellate smooth curves into straight-segment closed polylines. Reconstruct adjoining colour regions from the same shared edges using polygon operations; preserve unchanged highlight regions and their draw order. Reject self-intersections, missing holes, new overlaps or slivers. Do not use an automatic topology repair to erase legitimate features.
+3. Tessellate smooth curves into straight-segment closed polylines. Reconstruct adjoining colour regions from the same shared edges using polygon operations; preserve unchanged highlight regions and their draw order. Reject self-intersections, missing holes, unintended overlaps or slivers. Do not use an automatic topology repair to erase legitimate features.
 4. Select exact hatch and outline handles for a revision. Use fresh output paths and retain the approved master. Verify all unselected entity tags and relative draw order after reopening; check that new fills do not cover unselected artwork. A change in an approved feature is a failed revision, even if the rest looks better.
 5. Run the topology and structural verifier on the exact output. An ezdxf structural audit alone does not detect all self-intersecting hatch rings. Inspect the colour proof, aligned source comparison, detail zoom and actual-size plot independently. The bundled fill-only proof does not simulate ACI outline display, lineweights or AutoCAD plotting. A pre-existing topology defect in approved artwork must be reported separately; do not silently change it.
 
