@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pymupdf as pdf
 
+from fixed_pdf_names import fixed_pdf_names
+
 
 CASE_IDS = tuple(f"{n:02d}" for n in range(1, 9))
 INITIAL_CASE_IDS = CASE_IDS[:6]
@@ -292,7 +294,9 @@ def write_case(output_dir: Path, case_id: str) -> dict:
     brief, draw, fault = mapping[case_id]
     brief += ("\nThe office uses schematic linework in these invented drawings. "
               "Issued scale fields identify views. Ground geometry is outside this desk review.\n")
-    contents = {"plan.pdf": draw(fault), "job-brief.md": brief.encode(), "REVIEW.md": REVIEW.encode()}
+    with fixed_pdf_names(pdf):
+        plan = draw(fault)
+    contents = {"plan.pdf": plan, "job-brief.md": brief.encode(), "REVIEW.md": REVIEW.encode()}
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=False)
     hashes = {}

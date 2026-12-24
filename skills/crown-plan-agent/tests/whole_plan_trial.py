@@ -11,6 +11,7 @@ from pathlib import Path
 
 import whole_plan_drawings_a as author_a
 import whole_plan_drawings_b as author_b
+from fixed_pdf_names import fixed_pdf_names
 
 
 # Constructor, original brief, and original trailer /ID. These identifiers are
@@ -57,21 +58,22 @@ def write_case(output_dir: Path, case_id: str) -> dict:
         raise FileExistsError(f"Destination already exists: {output_dir}")
     draw, variant, brief, trailer_id = _CASES[case_id]
     is_author_a = draw.__module__ == author_a.__name__
-    with draw(case_id, variant) if is_author_a else draw(variant) as document:
-        metadata = ({
-            "title": f"Synthetic review plan {case_id}",
-            "author": "Fictional drafting exercise",
-            "subject": "Private synthetic whole-plan drafting review; no legal or regulatory status",
-            "creator": "Private trial authoring",
-        } if is_author_a else {
-            "title": "Synthetic Alberta drawing - whole-plan review",
-            "author": "Fictional project drafting group",
-            "subject": "Private synthetic drawing-quality exercise",
-            "creator": "Synthetic drawing author",
-        })
-        document.set_metadata(metadata)
-        document.xref_set_key(-1, "ID", trailer_id)
-        plan = document.tobytes(garbage=4, deflate=True, no_new_id=True)
+    with fixed_pdf_names(author_a.fitz):
+        with draw(case_id, variant) if is_author_a else draw(variant) as document:
+            metadata = ({
+                "title": f"Synthetic review plan {case_id}",
+                "author": "Fictional drafting exercise",
+                "subject": "Private synthetic whole-plan drafting review; no legal or regulatory status",
+                "creator": "Private trial authoring",
+            } if is_author_a else {
+                "title": "Synthetic Alberta drawing - whole-plan review",
+                "author": "Fictional project drafting group",
+                "subject": "Private synthetic drawing-quality exercise",
+                "creator": "Synthetic drawing author",
+            })
+            document.set_metadata(metadata)
+            document.xref_set_key(-1, "ID", trailer_id)
+            plan = document.tobytes(garbage=4, deflate=True, no_new_id=True)
     contents = {"plan.pdf": plan, "job-brief.md": brief.encode("utf-8")}
     output_dir.mkdir(parents=True, exist_ok=False)
     try:
