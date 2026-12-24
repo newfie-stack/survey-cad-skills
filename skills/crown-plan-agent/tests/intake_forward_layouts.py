@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 from runtime_security import load_pdf_runtime
+from fixed_pdf_names import fixed_pdf_names
 
 fitz = load_pdf_runtime()
 
@@ -359,10 +360,11 @@ def write_case(output_dir: Path, case_id: str) -> dict:
     if output_dir.exists() or output_dir.is_symlink():
         raise FileExistsError(f"Destination already exists: {output_dir}")
     family, defective = _CASES[case_id]
-    drawing = mica_pdf(defective) if family == "mica" else bench_pdf(defective, raster_notes(defective))
-    with drawing as document:
-        document.set_metadata(_METADATA)
-        plan = document.tobytes(garbage=4, deflate=True, no_new_id=True)
+    with fixed_pdf_names(fitz):
+        drawing = mica_pdf(defective) if family == "mica" else bench_pdf(defective, raster_notes(defective))
+        with drawing as document:
+            document.set_metadata(_METADATA)
+            plan = document.tobytes(garbage=4, deflate=True, no_new_id=True)
     brief = MICA_BRIEF if family == "mica" else BENCH_BRIEF
     contents = {"plan.pdf": plan, "job-brief.md": brief.encode("utf-8")}
     output_dir.mkdir(parents=True, exist_ok=False)
